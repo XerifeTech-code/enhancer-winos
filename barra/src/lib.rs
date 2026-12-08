@@ -137,7 +137,12 @@ struct Estado {
     capa_central: Option<Border>,
     botao_notif: Option<UIElement>,
     capa_notif: Option<Border>,
+    cand_raiz: Vec<u64>, // grades da barra vistas (o Windows recria a barra ao trocar tema/fundo)
+    cand_rep: Vec<u64>,
 }
+
+static LEITOR: AtomicBool = AtomicBool::new(false);
+static CONFERIR_PENDENTE: AtomicBool = AtomicBool::new(false);
 
 thread_local! {
     static ESTADO: RefCell<Estado> = RefCell::new(Estado::default());
@@ -175,7 +180,7 @@ fn preparar_composicao(e: &mut Estado) {
     *COMPOSITOR.lock().unwrap() = Some(comp);
     if let Ok(d) = raiz.cast::<DependencyObject>().and_then(|d| d.Dispatcher()) { *DESPACHANTE.lock().unwrap() = Some(d); }
     e.preparado = true;
-    iniciar_leitor_mouse();
+    if !LEITOR.swap(true, Ordering::AcqRel) { iniciar_leitor_mouse(); }
     log("motor de animacao pronto");
 }
 
@@ -271,7 +276,19 @@ fn botoes_visiveis(e: &Estado) -> Vec<(UIElement, f64, f64)> {
             _ => grupos.push(vec![it]),
         }
     }
-    grupos.into_iter().max_by_key(|g| g.len()).unwrap_or_default()
+    let mut g = grupos.into_iter().max_by_key(|g| g.len()).unwrap_or_default();
+    // o botão Iniciar sempre fica dentro da pílula (às vezes o Windows deixa um vão maior antes dele)
+    if let (Some(ini), Some(prim)) = (e.botao_iniciar.as_ref(), g.first().map(|p| p.1)) {
+        let ki = chave(ini);
+        if !g.iter().any(|b| chave(&b.0) == ki) && ini.Visibility().map(|v| v == Visibility::Visible).unwrap_or(false) {
+            let w = ini.cast::<FrameworkElement>().and_then(|f| f.ActualWidth()).unwrap_or(0.0);
+            if let Ok(pt) = ini.TransformToVisual(&raiz_ui).and_then(|t| t.TransformPoint(Point { X: 0.0, Y: 0.0 })) {
+                let x = pt.X as f64;
+                if w >= 1.0 && x < prim && prim - (x + w) < 160.0 { g.insert(0, (ini.clone(), x, w)); }
+            }
+        }
+    }
+    g
 }
 
 fn atualizar_layout(e: &mut Estado) {
@@ -318,7 +335,7 @@ fn atualizar_layout(e: &mut Estado) {
             }
         }
     }
-    let _ = m.InsertScalar(&h("w"), botoes[0].2 as f32);
+    let _ = m.InsertScalar(&h("w"), botoes[botoes.len() - 1].2 as f32);
     posicionar_pilula(e, &botoes);
     criar_capa_iniciar(e);
     posicionar_capa_iniciar(e);
@@ -609,6 +626,9 @@ fn iniciar_leitor_mouse() {
             if auto_antes.is_none() { let a = cfg().auto_esconder; if a { auto_esconder(barra, true); } auto_antes = Some(a); }
             // configuração mudou? (verifica 1x por segundo)
             if voltas % 120 == 0 {
+                if !CONFERIR_PENDENTE.swap(true, Ordering::AcqRel) {
+                    no_despachante(|| ESTADO.with(|st| { if let Ok(mut e) = st.try_borrow_mut() { conferir_barra(&mut e) } }), Some(&CONFERIR_PENDENTE));
+                }
                 let md = std::fs::metadata(&caminho).and_then(|m| m.modified()).ok();
                 if md != ultima_mod {
                     ultima_mod = md;
@@ -732,22 +752,93 @@ fn ao_mudar_arvore(rel: &ParentChildRelation, el: &VisualElement, tipo_mut: Visu
             if let Some(u) = ui() { e.novos.insert(chave(&u)); }
         }
         // Grade principal e área dos ícones
-        if nome == "RootGrid" && tipo_pai == "Taskbar.TaskbarFrame" && e.raiz.is_none() {
-            e.raiz = obj().and_then(|o| o.cast::<Grid>().ok());
+        if nome == "RootGrid" && tipo_pai == "Taskbar.TaskbarFrame" {
+            e.cand_raiz.push(el.Handle);
+            if e.raiz.is_none() { e.raiz = obj().and_then(|o| o.cast::<Grid>().ok()); }
         }
-        if nome == "TaskbarFrameRepeater" && e.repetidor.is_none() {
-            e.repetidor = obj().and_then(|o| o.cast::<FrameworkElement>().ok());
-            if let Some(r) = e.repetidor.clone() {
-                if let Ok(rv) = r.LayoutUpdated(|_s, _a| { proteger(|| ESTADO.with(|st| { if let Ok(mut e) = st.try_borrow_mut() { atualizar_layout(&mut e) } })); }) {
-                    std::mem::forget(rv);
-                }
-            }
+        if nome == "TaskbarFrameRepeater" {
+            e.cand_rep.push(el.Handle);
+            if e.repetidor.is_none() { if let Some(r) = obj().and_then(|o| o.cast::<FrameworkElement>().ok()) { ligar_repetidor(&mut e, r); } }
         }
         if e.raiz.is_some() && e.repetidor.is_some() {
             preparar_composicao(&mut e);
             criar_pilula(&mut e);
         }
     });
+}
+
+fn ligar_repetidor(e: &mut Estado, r: FrameworkElement) {
+    if let Ok(rv) = r.LayoutUpdated(|_s, _a| { proteger(|| ESTADO.with(|st| { if let Ok(mut e) = st.try_borrow_mut() { atualizar_layout(&mut e) } })); }) {
+        std::mem::forget(rv);
+    }
+    e.repetidor = Some(r);
+}
+
+fn carregado(o: &Option<impl Interface>) -> bool {
+    o.as_ref().and_then(|x| x.cast::<FrameworkElement>().ok()).and_then(|f| f.IsLoaded().ok()).unwrap_or(false)
+}
+
+fn dentro_de(filho: &DependencyObject, pai: usize) -> bool {
+    let mut atual = filho.clone();
+    for _ in 0..40 {
+        let Ok(p) = VisualTreeHelper::GetParent(&atual) else { return false };
+        if chave(&p) == pai { return true; }
+        atual = p;
+    }
+    false
+}
+
+// O Windows às vezes monta a barra de novo dentro do mesmo Explorer (ao trocar tema, cor de destaque,
+// plano de fundo, resolução ou ao abrir as Configurações). Aí a pílula e as capas ficavam presas na barra
+// antiga e o visual sumia. Aqui conferimos 1x por segundo e, se a barra mudou, refazemos tudo na nova.
+fn conferir_barra(e: &mut Estado) {
+    if e.raiz.is_some() && carregado(&e.raiz) && carregado(&e.repetidor) { return; }
+    let Some(d) = diag() else { return };
+    let pega = |hd: u64| unsafe { d.GetIInspectableFromHandle(hd) }.ok();
+    let nova_raiz = e.cand_raiz.iter().rev().filter_map(|&hd| pega(hd).and_then(|o| o.cast::<Grid>().ok()))
+        .find(|g| g.cast::<FrameworkElement>().and_then(|f| f.IsLoaded()).unwrap_or(false));
+    let Some(nova_raiz) = nova_raiz else { return };
+    let kr = chave(&nova_raiz);
+    let novo_rep = e.cand_rep.iter().rev().filter_map(|&hd| pega(hd).and_then(|o| o.cast::<FrameworkElement>().ok()))
+        .find(|r| r.IsLoaded().unwrap_or(false) && r.cast::<DependencyObject>().map(|o| dentro_de(&o, kr)).unwrap_or(false));
+    let Some(novo_rep) = novo_rep else { return };
+    if e.raiz.as_ref().map(chave) == Some(kr) && e.repetidor.as_ref().map(chave) == Some(chave(&novo_rep)) { return; }
+    log("barra recriada pelo Windows: reaplicando o visual");
+    // tira a pílula da barra antiga (se ela ainda existir)
+    if let (Some(p), Some(r)) = (e.pilula.as_ref().and_then(|p| p.cast::<UIElement>().ok()), e.raiz.as_ref().and_then(|r| r.cast::<Panel>().ok())) {
+        if let Ok(filhos) = r.Children() { let mut i = 0u32; if filhos.IndexOf(&p, &mut i).unwrap_or(false) { let _ = filhos.RemoveAt(i); } }
+    }
+    // só guarda o que ainda está vivo
+    let vivos = |v: &mut Vec<u64>| v.retain(|&hd| pega(hd).and_then(|o| o.cast::<FrameworkElement>().ok()).map(|f| f.IsLoaded().unwrap_or(false)).unwrap_or(false));
+    vivos(&mut e.cand_raiz); vivos(&mut e.cand_rep);
+    e.raiz = Some(nova_raiz);
+    e.pilula = None; e.pilula_visual = None;
+    e.icones.clear(); e.indicadores.clear();
+    e.capa_iniciar = None; e.capa_central = None; e.capa_notif = None;
+    if !carregado(&e.botao_central) { e.botao_central = None; }
+    if !carregado(&e.botao_notif) { e.botao_notif = None; }
+    e.ocultaveis.retain(|(_, u)| u.cast::<FrameworkElement>().and_then(|f| f.IsLoaded()).unwrap_or(false));
+    ligar_repetidor(e, novo_rep);
+    // procura de novo os botões que a barra nova trouxe
+    let handles: Vec<(u64, String, String)> = e.tipos.iter().map(|(k, v)| (*k, v.0.clone(), v.1.clone())).collect();
+    for (hd, tipo, nome) in handles {
+        let Some(o) = pega(hd) else { continue };
+        let Ok(fe) = o.cast::<FrameworkElement>() else { continue };
+        if !fe.IsLoaded().unwrap_or(false) { continue; }
+        if nome == "ControlCenterButton" && e.botao_central.is_none() { e.botao_central = o.cast::<UIElement>().ok(); }
+        if nome == "NotificationCenterButton" && e.botao_notif.is_none() { e.botao_notif = o.cast::<UIElement>().ok(); }
+        if tipo == "Taskbar.ExperienceToggleButton" {
+            let id = o.cast::<DependencyObject>().ok().and_then(|d| AutomationProperties::GetAutomationId(&d).ok()).map(|h| String::from_utf16_lossy(&h)).unwrap_or_default();
+            if id == "StartButton" { e.botao_iniciar = o.cast::<UIElement>().ok(); }
+        }
+        if nome == "BackgroundFill" || nome == "BackgroundStroke" {
+            if let Ok(u) = o.cast::<UIElement>() { let _ = u.SetOpacity(0.0); }
+        }
+    }
+    if let Some(dp) = e.raiz.as_ref().and_then(|r| r.cast::<DependencyObject>().ok()).and_then(|d| d.Dispatcher().ok()) { *DESPACHANTE.lock().unwrap() = Some(dp); }
+    criar_pilula(e);
+    aplicar_opcoes(e);
+    atualizar_layout(e);
 }
 
 // ---------- objeto COM que o Windows carrega (TAP) ----------

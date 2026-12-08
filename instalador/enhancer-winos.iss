@@ -1,5 +1,5 @@
-﻿; Enhancer WinOS - instalador (Inno Setup)
-#define Versao "0.5.0"
+; Enhancer WinOS - instalador (Inno Setup)
+#define Versao "0.5.1"
 #define Raiz ".."
 
 [Setup]

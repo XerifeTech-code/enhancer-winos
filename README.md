@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-0.5.0-22E1FF?style=for-the-badge" alt="Versão 0.5.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-0.5.1-22E1FF?style=for-the-badge" alt="Versão 0.5.1">
   <img src="https://img.shields.io/badge/Windows-11-2B2B2B?style=for-the-badge&logo=windows" alt="Windows 11">
   <img src="https://img.shields.io/badge/idioma-pt--BR-3DFF9A?style=for-the-badge" alt="Português do Brasil">
   <img src="https://img.shields.io/badge/pre%C3%A7o-gr%C3%A1tis-FFD34D?style=for-the-badge" alt="Grátis">
@@ -185,6 +185,9 @@ Programas que mexem na barra de tarefas podem ser estranhados por serem novos e 
 
 **Uma atualização do Windows mudou a barra e algo sumiu.**
 A Proteção automática desliga o efeito para não atrapalhar. Atualize o Enhancer quando sair a versão nova, ou use "Voltar ao Windows original".
+
+**Abri as Configurações ou troquei o fundo e o visual sumiu.**
+Isso acontecia porque o Windows às vezes monta a barra de novo (ao trocar tema, cor ou plano de fundo). Desde a versão 0.5.1 o Enhancer percebe isso em até 1 segundo e reaplica o visual sozinho, sem reiniciar o Explorer.
 
 ## Como funciona por dentro
 
