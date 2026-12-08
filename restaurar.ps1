@@ -1,8 +1,9 @@
 ﻿# Enhancer WinOS - desfaz tudo: fecha o Dock, volta a barra do Windows e o fundo/tema anteriores
 $raiz = $PSScriptRoot
 $app = Join-Path $raiz 'app'
-Get-Process electron -ErrorAction SilentlyContinue | Where-Object { Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$app*" } | Stop-Process -Force.Path -like "$raiz*" } | Stop-Process -Force
+Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$raiz*" } | Stop-Process -Force
 Get-Process enhancer-barra -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Milliseconds 800   # deixa o Windows soltar os arquivos antes da desinstalação apagar a pasta
 Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'EnhancerWinOS','EnhancerWinOS-Widgets' -ErrorAction SilentlyContinue
 
 Add-Type @'
