@@ -12,3 +12,6 @@ backup/
 fundos-teste/
 design/
 *.log
+
+# artigo do site (gerado à parte)
+artigo/
