@@ -1,0 +1,14 @@
+{
+  "name": "enhancer-winos",
+  "productName": "Enhancer WinOS",
+  "version": "0.5.0",
+  "description": "Personalização da interface do Windows: Dock, widgets, menu, central de controle e central de notificações.",
+  "main": "main.js",
+  "author": "Xerife Tech",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src https://geocoding-api.open-meteo.com">
+<title>Enhancer WinOS</title>
+<style>
+  :root { --acento: #4cc2ff; --texto: #ffffff; --sub: rgba(255,255,255,.62); --cartao: rgba(255,255,255,.045); --cartao-h: rgba(255,255,255,.075); --linha: rgba(255,255,255,.07); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: transparent; color: var(--texto); font: 14px "Segoe UI Variable Text", "Segoe UI", sans-serif; user-select: none; }
+  .barra-titulo { height: 40px; -webkit-app-region: drag; display: flex; align-items: center; gap: 10px; padding-left: 16px; font-size: 12px; }
+  .barra-titulo img, .logo { width: 16px; height: 16px; border-radius: 4px; background: linear-gradient(135deg, #ff7a59, #a855f7 55%, #22d3ee); }
+  .corpo { display: flex; height: calc(100% - 40px); }
+  nav { width: 280px; padding: 8px 8px 16px 12px; flex-shrink: 0; }
+  .perfil { display: flex; gap: 14px; align-items: center; padding: 10px 10px 18px; }
+  .perfil .logo { width: 56px; height: 56px; border-radius: 14px; }
+  .perfil b { font-size: 15px; font-weight: 600; display: block; }
+  .perfil span { color: var(--sub); font-size: 12px; }
+  nav button { all: unset; display: flex; align-items: center; gap: 14px; width: calc(100% - 24px); padding: 9px 12px; border-radius: 5px; cursor: default; position: relative; margin: 2px 0; }
+  nav button:hover { background: rgba(255,255,255,.06); }
+  nav button.ativo { background: rgba(255,255,255,.08); }
+  nav button.ativo::before { content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--acento); }
+  nav .ic { width: 18px; text-align: center; font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 16px; }
+  main { flex: 1; overflow-y: auto; padding: 4px 36px 36px 20px; }
+  main::-webkit-scrollbar { width: 6px; } main::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); border-radius: 3px; }
+  h1 { font: 600 28px "Segoe UI Variable Display", "Segoe UI", sans-serif; margin: 6px 0 22px; }
+  h2 { font-size: 14px; font-weight: 600; margin: 22px 0 8px; }
+  .item { display: flex; align-items: center; gap: 16px; background: var(--cartao); border: 1px solid rgba(0,0,0,.1); border-radius: 6px; padding: 14px 18px; min-height: 66px; margin-bottom: 3px; }
+  .item:hover { background: var(--cartao-h); }
+  .item .ic { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 20px; width: 22px; text-align: center; }
+  .item .txt { flex: 1; }
+  .item .txt small { display: block; color: var(--sub); font-size: 12px; margin-top: 2px; }
+  .chave { position: relative; width: 40px; height: 20px; flex-shrink: 0; }
+  .chave input { display: none; }
+  .chave i { position: absolute; inset: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.6); transition: .15s; }
+  .chave i::after { content: ""; position: absolute; width: 12px; height: 12px; left: 3px; top: 3px; border-radius: 50%; background: rgba(255,255,255,.8); transition: .18s cubic-bezier(.3,1.6,.6,1); }
+  .chave input:checked + i { background: var(--acento); border-color: var(--acento); }
+  .chave input:checked + i::after { left: 23px; background: #000; }
+  .estado-chave { color: var(--sub); width: 64px; text-align: right; font-size: 13px; }
+  input[type=range] { -webkit-appearance: none; width: 200px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.3); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #454545; border: 5px solid var(--acento); box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
+  .valor { width: 48px; text-align: right; color: var(--sub); font-size: 13px; }
+  select, input[type=text] { background: rgba(255,255,255,.06); color: var(--texto); border: 1px solid rgba(255,255,255,.08); border-bottom-color: rgba(255,255,255,.4); border-radius: 4px; padding: 6px 10px; font: inherit; min-width: 180px; outline: none; }
+  input[type=text]:focus { border-bottom: 2px solid var(--acento); }
+  select option { background: #2b2b2b; }
+  .botao { all: unset; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08); border-radius: 4px; padding: 6px 16px; cursor: default; }
+  .botao:hover { background: rgba(255,255,255,.1); }
+  .botao.primario { background: var(--acento); color: #000; border-color: transparent; }
+  .botao.perigo:hover { background: #c42b1c; }
+  .fundos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; background: var(--cartao); border-radius: 6px; padding: 16px; }
+  .fundos div { aspect-ratio: 16/9; border-radius: 6px; background-size: cover; background-position: center; outline: 2px solid transparent; outline-offset: 2px; position: relative; }
+  .fundos div:hover { outline-color: rgba(255,255,255,.4); }
+  .fundos div.sel { outline-color: var(--acento); }
+  .fundos span { position: absolute; left: 8px; bottom: 6px; font-size: 11px; text-shadow: 0 1px 3px #000; }
+  .aviso { background: rgba(252, 225, 0, .1); border: 1px solid rgba(252,225,0,.25); border-radius: 6px; padding: 14px 18px; margin-bottom: 14px; display: flex; gap: 14px; align-items: center; }
+  .aviso.ok { background: rgba(108, 203, 95, .09); border-color: rgba(108,203,95,.25); }
+  .pagina { display: none; } .pagina.ativa { display: block; animation: entra .25s cubic-bezier(.1,.9,.2,1); }
+  @keyframes entra { from { opacity: 0; transform: translateY(14px); } }
+  .salvo { position: fixed; right: 24px; bottom: 20px; background: #2c2c2c; border: 1px solid rgba(255,255,255,.08); border-radius: 6px; padding: 10px 16px; opacity: 0; transition: .2s; }
+  .salvo.mostra { opacity: 1; }
+  .lista-cidades { margin-top: 6px; }
+  .lista-cidades button { display: block; margin: 2px 0; }
+  .pacotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .pacotes div { border-radius: 8px; overflow: hidden; background: var(--cartao); outline: 2px solid transparent; outline-offset: 2px; }
+  .pacotes div:hover { outline-color: var(--acento); }
+  .pacotes .img { aspect-ratio: 16/9; background: #222 center/cover; position: relative; }
+  .pacotes .img i { position: absolute; left: 10px; right: 10px; bottom: 8px; height: 10px; border-radius: 5px; }
+  .pacotes b { display: block; padding: 8px 10px 0; } .pacotes small { display: block; padding: 0 10px 10px; color: var(--sub); font-size: 12px; }
+  .cores { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .cores span { width: 30px; height: 30px; border-radius: 50%; outline: 2px solid transparent; outline-offset: 2px; }
+  .cores span.sel { outline-color: #fff; }
+  .wlinha { display: flex; align-items: center; gap: 14px; background: var(--cartao); border-radius: 6px; padding: 10px 14px 10px 18px; margin-bottom: 3px; }
+  .wlinha .ic { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 18px; width: 22px; text-align: center; }
+  .wlinha .txt { flex: 1; } .wlinha .txt small { display: block; color: var(--sub); font-size: 12px; }
+  .wlinha .mini { all: unset; width: 32px; height: 32px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 13px; }
+  .wlinha .mini:hover { background: rgba(255,255,255,.08); } .wlinha .mini.off { opacity: .25; pointer-events: none; }
+  .galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+  .galeria div { background: var(--cartao); border: 1px solid rgba(255,255,255,.06); border-radius: 8px; padding: 14px; }
+  .galeria div:hover { background: var(--cartao-h); border-color: var(--acento); }
+  .galeria .ic { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 22px; display: block; margin-bottom: 8px; color: var(--acento); }
+  .galeria small { display: block; color: var(--sub); font-size: 12px; margin-top: 3px; }
+  .galeria .nada { grid-column: 1 / -1; color: var(--sub); }
+  .fichas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .fichas label { padding: 4px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.15); font-size: 12px; }
+  .fichas input { display: none; } .fichas label:has(input:checked) { background: var(--acento); color: #000; border-color: var(--acento); }
+  textarea, input[type=date] { background: rgba(255,255,255,.06); color: var(--texto); border: 1px solid rgba(255,255,255,.08); border-bottom-color: rgba(255,255,255,.4); border-radius: 4px; padding: 6px 10px; font: inherit; outline: none; color-scheme: dark; }
+  textarea { display: block; width: 100%; margin-top: 8px; resize: vertical; }
+</style>
+</head>
+<body>
+<div class="barra-titulo"><span class="logo"></span>Enhancer WinOS</div>
+<div class="corpo">
+  <nav>
+    <div class="perfil"><span class="logo"></span><div><b>Enhancer WinOS</b><span>Xerife Tech · versão 0.5</span></div></div>
+    <button data-p="barra" class="ativo"><span class="ic">&#xE90E;</span>Barra de tarefas</button>
+    <button data-p="animacoes"><span class="ic">&#xE945;</span>Animações</button>
+    <button data-p="aparencia"><span class="ic">&#xE790;</span>Aparência</button>
+    <button data-p="widgets"><span class="ic">&#xE9CA;</span>Widgets</button>
+    <button data-p="seguranca"><span class="ic">&#xE83D;</span>Segurança e restauração</button>
+  </nav>
+  <main>
+    <section class="pagina ativa" id="barra">
+      <h1>Barra de tarefas</h1>
+      <div id="avisoEstado"></div>
+      <h2>Efeito Dock</h2>
+      <div class="item"><span class="ic">&#xE8E9;</span><div class="txt">Tamanho dos ícones da barra<small>Deixa os ícones maiores, mesmo sem o mouse em cima</small></div><input type="range" min="0.9" max="1.3" step="0.05" data-c="icone_tamanho"><span class="valor"></span></div>
+      <div class="item"><span class="ic">&#xE71E;</span><div class="txt">Lupa ao passar o mouse<small>Os ícones crescem perto do cursor, como no macOS</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-c="lupa"><i></i></label></div>
+      <div class="item"><span class="ic">&#xE740;</span><div class="txt">Tamanho máximo do ícone<small>Quanto o ícone cresce sob o cursor</small></div><input type="range" min="1.1" max="1.45" step="0.05" data-c="lupa_max"><span class="valor"></span></div>
+      <div class="item"><span class="ic">&#xE7C9;</span><div class="txt">Alcance do efeito<small>Quantos ícones vizinhos também crescem</small></div><input type="range" min="60" max="220" step="10" data-c="lupa_raio"><span class="valor"></span></div>
+      <div class="item"><span class="ic">&#xE8AB;</span><div class="txt">Vizinhos abrem espaço<small>Os ícones ao lado se afastam para o ícone grande caber</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-c="afastar"><i></i></label></div>
+      <div class="item"><span class="ic">&#xE70E;</span><div class="txt">Ícone sobe um pouco<small>Leve elevação do ícone sob o cursor</small></div><input type="range" min="0" max="4" step="1" data-c="subir"><span class="valor"></span></div>
+      <h2>Menu Iniciar</h2>
+      <div class="item"><span class="ic">&#xE8FC;</span><div class="txt">Menu Iniciar do Enhancer (tela de apps)<small>O botão Iniciar e a tecla Windows abrem a tela cheia de apps, com busca e pastas por categoria. Desligado: volta o Iniciar do Windows</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-c="menu_iniciar"><i></i></label></div>
+      <div class="item"><span class="ic">&#xE740;</span><div class="txt">Tamanho dos ícones do menu<small>Deixa os apps da tela de início maiores ou menores</small></div><input type="range" min="0.8" max="1.4" step="0.05" id="menuEscala"><span class="valor" id="menuEscalaV"></span></div>
+      <div class="item"><span class="ic">&#xE771;</span><div class="txt">Fundo do menu<small>Como o papel de parede aparece atrás dos apps</small></div>
+        <select id="menuFundo"><option value="vidro">Vidro claro</option><option value="desfocado">Papel de parede desfocado</option><option value="escuro">Escuro elegante</option><option value="nitido">Nítido</option><option value="preto">Bem escuro</option><option value="personalizado" hidden>Personalizado</option></select></div>
+      <h2>Central de controle</h2>
+      <div class="item"><span class="ic">&#xE9E9;</span><div class="txt">Central de controle do Enhancer<small>O botão de Wi‑Fi/som/bateria da barra e Win+A abrem a central nova: Wi‑Fi, Bluetooth, modo escuro, brilho, som e música tocando. Desligado: volta a do Windows</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-c="central"><i></i></label></div>
+      <h2>Itens da barra</h2>
+      <div class="item"><span class="ic">&#xE721;</span><div class="txt">Esconder a caixa de pesquisa</div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-c="esconder_pesquisa"><i></i></label></div>
+      <div class="item"><span class="ic">&#xE7C4;</span><div class="txt">Esconder Visão de Tarefas</div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-c="esconder_visao_tarefas"><i></i></label></div>
+      <div class="item"><span class="ic">&#xE9CA;</span><div class="txt">Esconder Widgets do Windows</div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-c="esconder_widgets"><i></i></label></div>
+      <div class="item"><span class="ic">&#xE73F;</span><div class="txt">Ocultar a barra automaticamente<small>Ela desliza para baixo e volta quando o mouse chega na borda</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-c="auto_esconder"><i></i></label></div>
+    </section>
+
+    <section class="pagina" id="animacoes">
+      <h1>Animações</h1>
+      <div class="item"><span class="ic">&#xE768;</span><div class="txt">Pulo ao abrir um app<small>O ícone quica enquanto o programa abre</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-c="pulo"><i></i></label></div>
+      <div class="item"><span class="ic">&#xE8B3;</span><div class="txt">Animar entrada e saída de ícones<small>Ícones novos crescem com efeito de mola; os que fecham somem suavemente</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-c="animar_icones"><i></i></label></div>
+      <div class="item"><span class="ic">&#xE915;</span><div class="txt">Indicador discreto de app aberto<small>Um traço curto, entre o do Windows e o pontinho do Mac</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-c="ponto_discreto"><i></i></label></div>
+    </section>
+
+    <section class="pagina" id="aparencia">
+      <h1>Aparência</h1>
+      <h2>Pacotes de tema <small style="font-weight:400;color:var(--sub)">— troca fundo, cor da barra, widgets e menu de uma vez</small></h2>
+      <div class="pacotes" id="pacotes"></div>
+      <h2>Fundo da barra</h2>
+      <div class="item"><span class="ic">&#xE771;</span><div class="txt">Material do vidro<small>"Windows" usa o mesmo material da barra original (Mica/Acrílico do sistema)</small></div>
+        <select data-c="vidro"><option value="windows">Windows (nativo)</option><option value="acrilico">Acrílico</option><option value="escuro">Escuro sólido</option><option value="cor">Vidro colorido</option></select></div>
+      <div class="item"><span class="ic">&#xE9A9;</span><div class="txt">Transparência do vidro<small>Quanto o papel de parede aparece através da barra (vale para Vidro colorido, Acrílico e Escuro)</small></div><input type="range" min="0" max="0.9" step="0.05" data-c="transparencia"><span class="valor"></span></div>
+      <div class="item" id="itemCor"><span class="ic">&#xE2B1;</span><div class="txt">Cor do vidro<small>Usada quando o material é "Vidro colorido"</small><div class="cores" id="cores"></div></div></div>
+      <h2>Plano de fundo da área de trabalho</h2>
+      <div class="fundos" id="fundos"></div>
+    </section>
+
+    <section class="pagina" id="widgets">
+      <h1>Widgets</h1>
+      <div class="item"><span class="ic">&#xE9CA;</span><div class="txt">Mostrar widgets na área de trabalho<small>Ficam ao lado da tela, atrás das janelas</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" id="widgetsLiga"><i></i></label></div>
+      <h2>Aparência dos widgets</h2>
+      <div class="item"><span class="ic">&#xE790;</span><div class="txt">Estilo</div>
+        <select id="wEstilo"><option value="escuro">Escuro</option><option value="vidro">Vidro claro</option><option value="colorido">Colorido</option></select></div>
+      <div class="item"><span class="ic">&#xE740;</span><div class="txt">Tamanho</div><input type="range" min="0.8" max="1.4" step="0.05" id="wEscala"><span class="valor" id="wEscalaV"></span></div>
+      <div class="item"><span class="ic">&#xE8AB;</span><div class="txt">Lado da tela</div>
+        <select id="wLado"><option value="direita">Direita</option><option value="esquerda">Esquerda</option></select></div>
+      <h2>Seus widgets <small style="font-weight:400;color:var(--sub)">— use as setas para mudar a ordem</small></h2>
+      <div id="wAtivos"></div>
+      <h2>Adicionar widget</h2>
+      <div class="galeria" id="wGaleria"></div>
+      <h2>Ajustes dos widgets</h2>
+      <div class="item"><span class="ic">&#xE707;</span><div class="txt">Cidade do clima<small id="cidadeAtual"></small><div class="lista-cidades" id="cidades"></div></div>
+        <input type="text" id="buscaCidade" placeholder="Digite a cidade"><button class="botao" id="btBuscar">Buscar</button></div>
+      <div class="item"><span class="ic">&#xE8C7;</span><div class="txt">Moedas das cotações<div class="fichas" id="wMoedas"></div></div></div>
+      <div class="item"><span class="ic">&#xE774;</span><div class="txt">Cidades do relógio mundial<div class="fichas" id="wFusos"></div></div></div>
+      <div class="item"><span class="ic">&#xE73A;</span><div class="txt">Tarefas<small>Uma por linha. No widget, clique para marcar como feita</small><textarea id="wTarefas" rows="4" placeholder="Gravar vídeo&#10;Responder comentários"></textarea></div></div>
+      <div class="item"><span class="ic">&#xE70B;</span><div class="txt">Texto do lembrete<textarea id="wNota" rows="3" placeholder="Ex.: Reunião às 15h"></textarea></div></div>
+      <div class="item"><span class="ic">&#xE787;</span><div class="txt">Contagem regressiva<small>Nome do evento e a data</small></div>
+        <input type="text" id="wContTit" placeholder="Ex.: Férias" style="min-width:140px"><input type="date" id="wContData"></div>
+    </section>
+
+    <section class="pagina" id="seguranca">
+      <h1>Segurança e restauração</h1>
+      <div id="avisoEstado2"></div>
+      <div class="item"><span class="ic">&#xE83D;</span><div class="txt">Proteção automática<small>Se a barra travar 3 vezes seguidas, ou se uma atualização do Windows mudar a barra, o Enhancer se desliga sozinho em vez de dar problema.</small></div></div>
+      <div class="item"><span class="ic">&#xE777;</span><div class="txt">Voltar ao Windows original<small>Desfaz tudo: barra, tema, fundo e início automático</small></div><button class="botao perigo" id="btRestaurar">Restaurar</button></div>
+    </section>
+  </main>
+</div>
+<div class="salvo" id="salvo">Aplicado</div>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+let barra = {};
+let tSalvar;
+
+function salvo() { const s = $('#salvo'); s.classList.add('mostra'); clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove('mostra'), 1200); }
+function rotulo(i) { const e = i.closest('.item')?.querySelector('.estado-chave'); if (e) e.textContent = i.checked ? 'Ativado' : 'Desativado'; }
+function mostrarValor(i) { const v = i.closest('.item').querySelector('.valor'); if (!v) return;
+  v.textContent = i.dataset.c === 'lupa_max' || i.dataset.c === 'icone_tamanho' || i.dataset.c === 'transparencia' ? Math.round(i.value * 100) + '%' : i.dataset.c === 'subir' ? i.value + ' px' : i.value; }
+
+function salvarBarra() { clearTimeout(tSalvar); tSalvar = setTimeout(async () => { await enh.salvarBarra(barra); salvo(); }, 120); }
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('ativo', x === b));
+  document.querySelectorAll('.pagina').forEach(p => p.classList.toggle('ativa', p.id === b.dataset.p));
+});
+
+async function estado() {
+  const e = await enh.estado();
+  const html = e.desligado
+    ? `<div class="aviso"><span style="font-size:20px">⚠</span><div style="flex:1"><b>O Enhancer se desligou para proteger o Windows</b><br><small style="color:var(--sub)">${e.desligado.replace(/</g,'&lt;')}</small></div><button class="botao primario" id="btReligar">Ligar de novo</button></div>`
+    : e.vigia ? `<div class="aviso ok"><span style="font-size:18px">✓</span><div>A barra está personalizada e as mudanças valem na hora.</div></div>` : '';
+  $('#avisoEstado').innerHTML = html; $('#avisoEstado2').innerHTML = html;
+  document.querySelectorAll('#btReligar').forEach(b => b.onclick = async () => { await enh.religar(); setTimeout(estado, 1500); });
+}
+
+// ---------- widgets: adicionar, ordenar, personalizar ----------
+const TIPOS = {
+  relogio: ['&#xE121;', 'Hora e data', 'Relógio grande com o dia'],
+  semana: ['&#xE787;', 'Semana', 'Os 7 dias e o número da semana'],
+  calendario: ['&#xE8BF;', 'Calendário do mês', 'O mês inteiro com hoje marcado'],
+  clima: ['&#xE706;', 'Clima', 'Temperatura agora e nas próximas horas'],
+  cotacoes: ['&#xE8C7;', 'Cotações', 'Dólar, euro, bitcoin e outras'],
+  sistema: ['&#xE9D9;', 'Desempenho do PC', 'Uso do processador e da memória'],
+  bateria: ['&#xE83F;', 'Bateria', 'Carga e tempo restante'],
+  mundial: ['&#xE774;', 'Relógio mundial', 'Hora em outras cidades'],
+  nota: ['&#xE70B;', 'Lembrete', 'Um recado seu na tela'],
+  contagem: ['&#xE916;', 'Contagem regressiva', 'Quantos dias faltam para um evento'],
+  noticias: ['&#xE12A;', 'Notícias', 'As manchetes do g1; clique para abrir'],
+  tocando: ['&#xE8D6;', 'Tocando agora', 'Música com capa e botões de tocar/pular'],
+  tarefas: ['&#xE73A;', 'Tarefas', 'Lista de afazeres; clique para marcar'],
+  internet: ['&#xE701;', 'Internet', 'Se a conexão está boa (tempo de resposta)'],
+};
+const MOEDAS = { USD: 'Dólar', EUR: 'Euro', GBP: 'Libra', ARS: 'Peso argentino', JPY: 'Iene', CAD: 'Dólar canadense', CHF: 'Franco suíço', CNY: 'Yuan', BTC: 'Bitcoin', ETH: 'Ethereum' };
+const FUSOS = [['Nova York', 'America/New_York'], ['Los Angeles', 'America/Los_Angeles'], ['Londres', 'Europe/London'], ['Lisboa', 'Europe/Lisbon'], ['Paris', 'Europe/Paris'],
+  ['Dubai', 'Asia/Dubai'], ['Tóquio', 'Asia/Tokyo'], ['Pequim', 'Asia/Shanghai'], ['Sydney', 'Australia/Sydney'], ['Buenos Aires', 'America/Argentina/Buenos_Aires'], ['Manaus', 'America/Manaus'], ['Fernando de Noronha', 'America/Noronha']];
+let tApp;
+const salvarApp = (m, rapido) => { clearTimeout(tApp); tApp = setTimeout(async () => { await enh.salvarApp(m); salvo(); }, rapido ? 0 : 350); };
+
+function widgetsPainel(cfg) {
+  let lista = Array.isArray(cfg.widgets_lista) ? cfg.widgets_lista.filter(t => TIPOS[t]) : ['relogio', 'semana', 'clima', 'cotacoes'];
+  const desenhar = () => {
+    $('#wAtivos').innerHTML = lista.map((t, i) => `<div class="wlinha"><span class="ic">${TIPOS[t][0]}</span><div class="txt">${TIPOS[t][1]}<small>${TIPOS[t][2]}</small></div>
+      <button class="mini ${i === 0 ? 'off' : ''}" data-a="sobe" data-i="${i}" title="Subir">&#xE70E;</button><button class="mini ${i === lista.length - 1 ? 'off' : ''}" data-a="desce" data-i="${i}" title="Descer">&#xE70D;</button><button class="mini" data-a="tira" data-i="${i}" title="Remover">&#xE711;</button></div>`).join('')
+      || '<div class="wlinha"><div class="txt"><small>Nenhum widget. Adicione abaixo.</small></div></div>';
+    const livres = Object.keys(TIPOS).filter(t => !lista.includes(t));
+    $('#wGaleria').innerHTML = livres.map(t => `<div data-t="${t}"><span class="ic">${TIPOS[t][0]}</span><b>${TIPOS[t][1]}</b><small>${TIPOS[t][2]}</small></div>`).join('') || '<span class="nada">Todos os widgets já estão na tela.</span>';
+    document.querySelectorAll('#wAtivos button').forEach(b => b.onclick = () => {
+      const i = +b.dataset.i;
+      if (b.dataset.a === 'tira') lista.splice(i, 1);
+      else { const j = b.dataset.a === 'sobe' ? i - 1 : i + 1; [lista[i], lista[j]] = [lista[j], lista[i]]; }
+      desenhar(); salvarApp({ widgets_lista: lista }, true);
+    });
+    document.querySelectorAll('#wGaleria [data-t]').forEach(d => d.onclick = () => { lista.push(d.dataset.t); desenhar(); salvarApp({ widgets_lista: lista }, true); });
+  };
+  desenhar();
+
+  $('#wEstilo').value = cfg.widgets_estilo || 'escuro'; $('#wEstilo').onchange = e => salvarApp({ widgets_estilo: e.target.value }, true);
+  $('#wLado').value = cfg.widgets_lado || 'direita'; $('#wLado').onchange = e => salvarApp({ widgets_lado: e.target.value }, true);
+  const escala = (inp, out, chave, v) => { inp.value = v; out.textContent = Math.round(v * 100) + '%'; inp.oninput = () => { out.textContent = Math.round(inp.value * 100) + '%'; salvarApp({ [chave]: +inp.value }); }; };
+  escala($('#wEscala'), $('#wEscalaV'), 'widgets_escala', cfg.widgets_escala || 1);
+  $('#menuFundo').value = cfg.menu_fundo || 'desfocado'; $('#menuFundo').onchange = e => salvarApp({ menu_fundo: e.target.value, menu_aparencia: null }, true);
+  escala($('#menuEscala'), $('#menuEscalaV'), 'menu_escala', cfg.menu_escala || 1);
+
+  const moedas = new Set(cfg.moedas || ['USD', 'EUR', 'BTC']);
+  $('#wMoedas').innerHTML = Object.entries(MOEDAS).map(([k, n]) => `<label><input type="checkbox" value="${k}" ${moedas.has(k) ? 'checked' : ''}>${n}</label>`).join('');
+  $('#wMoedas').onchange = () => salvarApp({ moedas: [...document.querySelectorAll('#wMoedas input:checked')].map(i => i.value) });
+  const fusos = new Set((cfg.fusos || [{ tz: 'America/New_York' }, { tz: 'Europe/London' }, { tz: 'Asia/Tokyo' }]).map(f => f.tz));
+  $('#wFusos').innerHTML = FUSOS.map(([n, tz]) => `<label><input type="checkbox" value="${tz}" data-n="${n}" ${fusos.has(tz) ? 'checked' : ''}>${n}</label>`).join('');
+  $('#wFusos').onchange = () => salvarApp({ fusos: [...document.querySelectorAll('#wFusos input:checked')].map(i => ({ nome: i.dataset.n, tz: i.value })) });
+  const tar = Array.isArray(cfg.tarefas) ? cfg.tarefas : [];
+  $('#wTarefas').value = tar.map(x => x.texto).join('\n');
+  $('#wTarefas').oninput = e => { const velhas = new Map(tar.map(x => [x.texto, x.feita])); salvarApp({ tarefas: e.target.value.split('\n').map(s => s.trim()).filter(Boolean).map(s => ({ texto: s, feita: !!velhas.get(s) })) }); };
+  enh.aoConfig(n => { if (JSON.stringify(n.widgets_lista) !== JSON.stringify(lista)) { lista = Array.isArray(n.widgets_lista) ? n.widgets_lista.filter(x => TIPOS[x]) : lista; desenhar(); } const l = $('#widgetsLiga'); if (l) { l.checked = n.widgets !== false; rotulo(l); } });
+  $('#wNota').value = cfg.nota || ''; $('#wNota').oninput = e => salvarApp({ nota: e.target.value });
+  const c = cfg.contagem || {};
+  $('#wContTit').value = c.titulo || ''; $('#wContData').value = c.data || '';
+  const cont = () => salvarApp({ contagem: { titulo: $('#wContTit').value, data: $('#wContData').value } });
+  $('#wContTit').oninput = cont; $('#wContData').onchange = cont;
+}
+
+(async () => {
+  const cor = await enh.cor(); if (cor && cor.length === 7) document.documentElement.style.setProperty('--acento', cor);
+  barra = Object.assign({ lupa: true, lupa_max: 1.4, lupa_raio: 120, afastar: true, subir: 2, pulo: true, animar_icones: true, vidro: 'windows',
+    ponto_discreto: true, esconder_pesquisa: true, esconder_visao_tarefas: false, esconder_widgets: true, auto_esconder: false, menu_iniciar: true, central: true, icone_tamanho: 1, cor_vidro: '#6d28d9', transparencia: 0.6 }, await enh.lerBarra());
+  document.querySelectorAll('[data-c]').forEach(i => {
+    const k = i.dataset.c;
+    if (i.type === 'checkbox') { i.checked = !!barra[k]; rotulo(i); i.onchange = () => { barra[k] = i.checked; rotulo(i); salvarBarra(); }; }
+    else if (i.type === 'range') { i.value = barra[k]; mostrarValor(i); i.oninput = () => { barra[k] = parseFloat(i.value); mostrarValor(i); salvarBarra(); }; }
+    else { i.value = barra[k]; i.onchange = () => { barra[k] = i.value; salvarBarra(); }; }
+  });
+
+  const CORES = ['#6d28d9', '#a21caf', '#db2777', '#e11d48', '#ea580c', '#ca8a04', '#16a34a', '#0d9488', '#0284c7', '#2563eb', '#1e1b4b', '#111111'];
+  const pintarCores = () => { $('#cores').innerHTML = CORES.map(c => `<span data-c2="${c}" class="${barra.cor_vidro === c ? 'sel' : ''}" style="background:${c}"></span>`).join('');
+    document.querySelectorAll('#cores span').forEach(s => s.onclick = () => { barra.cor_vidro = s.dataset.c2; barra.vidro = 'cor'; document.querySelector('[data-c=vidro]').value = 'cor'; pintarCores(); salvarBarra(); }); };
+  pintarCores();
+  const fundos = await enh.fundos();
+  const PACOTES = [
+    { nome: 'Neon Gamer', sub: 'Preto com neon, barra escura', chaves: ['guerreiro', 'gamer', 'neon'], vidro: 'cor', cor: '#111111', estilo: 'escuro', menu: 'escuro' },
+    { nome: 'Synthwave', sub: 'Cidade neon, widgets coloridos', chaves: ['synthwave', 'cyberpunk'], vidro: 'cor', cor: '#a21caf', estilo: 'colorido', menu: 'escuro' },
+    { nome: 'Astronauta', sub: 'Visor rosa e ciano, vidro escuro', chaves: ['astronauta-visor', 'astronauta'], vidro: 'cor', cor: '#1e1b4b', estilo: 'vidro', menu: 'escuro' },
+    { nome: 'Galaxy Roxo', sub: 'Vidro roxo e widgets de vidro', chaves: ['roxo', 'vidro', 'fita', 'cromo', 'ametista'], vidro: 'cor', cor: '#6d28d9', estilo: 'vidro', menu: 'desfocado' },
+    { nome: 'Pôr do sol', sub: 'Laranja quente, widgets coloridos', chaves: ['por-do-sol', 'sol', 'lava', 'citrico', 'coral'], vidro: 'cor', cor: '#ea580c', estilo: 'colorido', menu: 'desfocado' },
+    { nome: 'Mecha Verde', sub: 'Robô com neon verde, estilo gamer', chaves: ['robo-mecha-verde', 'ninja-katana-verde'], vidro: 'cor', cor: '#16a34a', estilo: 'vidro', menu: 'desfocado' },
+    { nome: 'Windows clássico', sub: 'Material original da barra', chaves: [], vidro: 'windows', cor: barra.cor_vidro, estilo: 'escuro', menu: 'desfocado' },
+  ];
+  const fundoDo = p => p.chaves.map(k => fundos.find(f => f.nome.includes(k))).find(Boolean);
+  $('#pacotes').innerHTML = PACOTES.map((p, i) => { const f = fundoDo(p); return `<div data-i="${i}"><div class="img" style="${f ? `background-image:url('${f.arquivo}')` : 'background:linear-gradient(135deg,#1f2937,#111827)'}"><i style="background:${p.vidro === 'cor' ? p.cor : 'rgba(255,255,255,.25)'}"></i></div><b>${p.nome}</b><small>${p.sub}</small></div>`; }).join('');
+  document.querySelectorAll('#pacotes [data-i]').forEach(d => d.onclick = async () => {
+    const p = PACOTES[+d.dataset.i], f = fundoDo(p);
+    barra.vidro = p.vidro; barra.cor_vidro = p.cor; document.querySelector('[data-c=vidro]').value = p.vidro; pintarCores(); salvarBarra();
+    await enh.salvarApp({ widgets_estilo: p.estilo, menu_fundo: p.menu, menu_aparencia: null });
+    if (f) await enh.aplicarFundo(f.nome);
+    salvo();
+  });
+  $('#fundos').innerHTML = fundos.map(f => `<div data-n="${f.nome}" style="background-image:url('${f.arquivo}')"><span>${f.nome.replace(/-/g, ' ')}</span></div>`).join('');
+  document.querySelectorAll('#fundos div').forEach(d => d.onclick = async () => {
+    document.querySelectorAll('#fundos div').forEach(x => x.classList.toggle('sel', x === d));
+    await enh.aplicarFundo(d.dataset.n); salvo();
+  });
+
+  const cfg = await enh.config();
+  const lig = $('#widgetsLiga'); lig.checked = cfg.widgets !== false; rotulo(lig);
+  lig.onchange = async () => { rotulo(lig); await enh.salvarApp({ widgets: lig.checked }); salvo(); };
+  $('#cidadeAtual').textContent = 'Atual: ' + (cfg.cidade?.nome || '—');
+  const buscar = async () => {
+    const q = $('#buscaCidade').value.trim(); if (!q) return;
+    try {
+      const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=pt&name=' + encodeURIComponent(q)).then(r => r.json());
+      $('#cidades').innerHTML = (r.results || []).map((c, i) => `<button class="botao" data-i="${i}">${c.name}${c.admin1 ? ' — ' + c.admin1 : ''}, ${c.country || ''}</button>`).join('') || '<small>Nenhuma cidade encontrada</small>';
+      document.querySelectorAll('#cidades button').forEach(b => b.onclick = async () => {
+        const c = r.results[b.dataset.i];
+        await enh.salvarApp({ cidade: { nome: c.name, lat: c.latitude, lon: c.longitude } });
+        $('#cidadeAtual').textContent = 'Atual: ' + c.name; $('#cidades').innerHTML = ''; salvo();
+      });
+    } catch { $('#cidades').innerHTML = '<small>Sem internet para buscar agora</small>'; }
+  };
+  widgetsPainel(cfg);
+  $('#btBuscar').onclick = buscar; $('#buscaCidade').onkeydown = e => { if (e.key === 'Enter') buscar(); };
+  $('#btRestaurar').onclick = async () => { if (confirm('Voltar a barra, o tema e o fundo do Windows ao original?')) await enh.restaurar(); };
+  estado();
+  enh.aoIr(p => document.querySelector('nav button[data-p="' + p + '"]')?.click());
+})();
+</script>
+</body>
+</html>

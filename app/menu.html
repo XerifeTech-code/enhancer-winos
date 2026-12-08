@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Enhancer WinOS - Menu Iniciar</title>
+<style>
+  :root { --acento: #4cc2ff; --cw: 118px; --ch: 112px; --ic: 64px; }
+  #aviso { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); background: rgba(30,30,44,.9); border: 1px solid rgba(255,255,255,.15); padding: 9px 16px; border-radius: 10px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  #aviso.mostra { opacity: 1; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f2a; color: #fff; font: 13px "Segoe UI Variable Text", "Segoe UI", sans-serif; user-select: none; }
+  #fundo { position: fixed; inset: -60px; background: #0b0f2a center / cover no-repeat; filter: blur(var(--blur, 42px)) saturate(var(--sat, 1.35)) brightness(var(--brilho, .78)); transform: scale(1.06); transition: filter .2s; }
+  #veu { position: fixed; inset: 0; background: rgba(8, 10, 26, var(--veu, .38)); transition: background .2s; }
+  #ajustes { position: fixed; display: none; width: 300px; padding: 14px 16px; border-radius: 14px; background: rgba(28,30,44,.94); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 16px 40px rgba(0,0,0,.45); z-index: 10; animation: abre .2s cubic-bezier(.2,.9,.25,1); }
+  #ajustes.aberto { display: block; }
+  #ajustes h3 { margin: 0 0 10px; font: 600 14px "Segoe UI Variable Display", "Segoe UI", sans-serif; }
+  #ajustes .estilos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+  #ajustes .estilos div { text-align: center; font-size: 10px; line-height: 1.2; }
+  #ajustes .estilos span { display: block; height: 34px; border-radius: 8px; margin-bottom: 4px; outline: 2px solid transparent; outline-offset: 1px; overflow: hidden; position: relative; }
+  #ajustes .estilos i { position: absolute; inset: -6px; background-size: cover; background-position: center; }
+  #ajustes .estilos div.sel span { outline-color: #fff; box-shadow: 0 0 10px rgba(255,255,255,.35); }
+  #ajustes .estilos div.sel { font-weight: 600; color: #fff; }
+  #ajustes label { display: grid; grid-template-columns: 96px 1fr 38px; align-items: center; gap: 8px; font-size: 12px; margin: 7px 0; }
+  #ajustes label em { font-style: normal; text-align: right; opacity: .7; }
+  #ajustes input[type=range] { -webkit-appearance: none; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); }
+  #ajustes input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--acento); }
+  #ajustes .rod { display: flex; gap: 6px; margin-top: 12px; }
+  #ajustes .rod div { flex: 1; text-align: center; padding: 7px; border-radius: 8px; background: rgba(255,255,255,.1); font-size: 12px; } #ajustes .rod div:hover { background: rgba(255,255,255,.18); }
+  #tudo { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; opacity: 0; transform: scale(1.08); transition: opacity .22s ease, transform .32s cubic-bezier(.2,.9,.25,1); }
+  body.aberto #tudo { opacity: 1; transform: none; }
+  body.aberto #fundo { transition: filter .3s; }
+
+  .busca { margin-top: 34px; width: 300px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.2); display: flex; align-items: center; gap: 9px; padding: 0 12px; transition: width .25s, background .2s; }
+  .busca:focus-within { width: 420px; background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.35); }
+  .busca input { flex: 1; background: transparent; border: 0; outline: none; color: #fff; font: inherit; font-size: 14px; }
+  .busca input::placeholder { color: rgba(255,255,255,.65); }
+
+  #area { position: relative; flex: 1; width: 100%; overflow: hidden; }
+  #paginas { position: absolute; inset: 0; display: flex; transition: transform .45s cubic-bezier(.2,.85,.25,1); }
+  .pagina { flex: 0 0 100%; height: 100%; display: grid; align-content: start; justify-content: center; padding-top: 22px; }
+  .app { width: var(--cw); height: var(--ch); display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 6px; border-radius: 14px; position: relative; }
+  .app .ic { width: var(--ic); height: var(--ic); display: flex; align-items: center; justify-content: center; transition: transform .15s; filter: drop-shadow(0 6px 12px rgba(0,0,0,.35)); }
+  .app .ic img { width: var(--ic); height: var(--ic); object-fit: contain; pointer-events: none; }
+  .app:active .ic { transform: scale(.92); filter: brightness(.75) drop-shadow(0 6px 12px rgba(0,0,0,.35)); }
+  .app .nome { max-width: calc(var(--cw) - 10px); text-align: center; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  .app.sel { background: rgba(255,255,255,.14); }
+  .app.alvo .ic { transform: scale(1.12); }
+  .app.alvo::after { content: ""; position: absolute; top: 2px; left: 50%; width: calc(var(--ic) + 16px); height: calc(var(--ic) + 16px); margin-left: calc(var(--ic) / -2 - 8px); border-radius: 20px; background: rgba(255,255,255,.22); z-index: -1; }
+  .app.antes::before, .app.depois::before { content: ""; position: absolute; top: 12px; bottom: 30px; width: 3px; border-radius: 2px; background: var(--acento); }
+  .app.antes::before { left: -2px; } .app.depois::before { right: -2px; }
+  .app.arrastando { opacity: .3; }
+  .pasta-ic { width: var(--ic); height: var(--ic); border-radius: calc(var(--ic) / 4); background: rgba(255,255,255,.2); display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px; padding: 7px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
+  .app .pasta-ic img { width: calc(var(--ic) / 4.3); height: calc(var(--ic) / 4.3); } .app .pasta-ic span { font-size: 9px !important; }
+  .entrar .app { animation: entra .38s cubic-bezier(.2,.9,.25,1) both; }
+  @keyframes entra { from { opacity: 0; transform: scale(.75); } }
+
+  #usados { display: flex; gap: 14px; margin-top: 16px; padding: 8px 14px; border-radius: 18px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); }
+  .usado { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; transition: transform .15s; }
+  .usado:hover { transform: scale(1.15); } .usado img { width: 40px; height: 40px; }
+  .extras { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 18px; }
+  .linha { width: min(560px, 80vw); display: flex; gap: 14px; align-items: center; padding: 9px 14px; border-radius: 10px; background: rgba(255,255,255,.08); }
+  .linha:hover, .linha:first-child { background: rgba(255,255,255,.16); }
+  .linha .lic { font: 18px "Segoe Fluent Icons", "Segoe MDL2 Assets"; width: 24px; text-align: center; }
+  .linha b { display: block; font-weight: 600; font-size: 14px; } .linha small { opacity: .65; }
+  #pontos { height: 40px; display: flex; gap: 9px; align-items: center; }
+  #pontos span { width: 8px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.35); transition: .2s; }
+  #pontos span.ativo { background: #fff; }
+
+  #resultados { position: absolute; inset: 0; display: none; flex-wrap: wrap; align-content: flex-start; justify-content: center; padding: 40px 12% 0; overflow-y: auto; }
+  body.buscando #resultados { display: flex; } body.buscando #paginas, body.buscando #pontos { visibility: hidden; }
+  .vazio { width: 100%; text-align: center; color: rgba(255,255,255,.7); margin-top: 40px; font-size: 14px; }
+
+  #pasta { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.25); }
+  #pasta.aberta { display: flex; }
+  #pasta .caixa { width: min(780px, 90vw); padding: 18px 22px 26px; border-radius: 26px; background: rgba(255,255,255,.14); backdrop-filter: blur(30px); border: 1px solid rgba(255,255,255,.2); animation: abre .28s cubic-bezier(.2,.9,.25,1); }
+  @keyframes abre { from { opacity: 0; transform: scale(.85); } }
+  #pasta input { display: block; margin: 0 auto 14px; width: 260px; text-align: center; background: transparent; border: 0; border-radius: 6px; color: #fff; font: 600 20px "Segoe UI Variable Display", "Segoe UI", sans-serif; outline: none; padding: 4px; }
+  #pasta input:focus { background: rgba(255,255,255,.12); }
+  #pasta .grade { display: grid; grid-template-columns: repeat(auto-fill, var(--cw)); justify-content: center; max-height: 60vh; overflow-y: auto; }
+  #pasta .grade::-webkit-scrollbar, #resultados::-webkit-scrollbar { width: 6px; } #pasta .grade::-webkit-scrollbar-thumb, #resultados::-webkit-scrollbar-thumb { background: rgba(255,255,255,.3); border-radius: 3px; }
+
+  .rodape { position: fixed; right: 22px; bottom: 18px; display: flex; gap: 6px; align-items: center; }
+  .rodape .eu { margin-right: 8px; display: flex; align-items: center; gap: 8px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .rodape .eu span { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, #ff7a59, #a855f7); display: flex; align-items: center; justify-content: center; }
+  .bt { width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 15px; position: relative; }
+  .bt:hover { background: rgba(255,255,255,.2); }
+  .bt:hover::after { content: attr(data-dica); position: absolute; bottom: 44px; white-space: nowrap; font: 12px "Segoe UI", sans-serif; background: rgba(30,30,40,.92); padding: 4px 9px; border-radius: 6px; }
+  #ctx { position: fixed; display: none; min-width: 190px; padding: 4px; border-radius: 8px; background: rgba(40,40,50,.92); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 10px 30px rgba(0,0,0,.4); z-index: 9; }
+  #ctx div { padding: 7px 12px; border-radius: 5px; } #ctx div:hover { background: rgba(255,255,255,.1); }
+</style>
+</head>
+<body>
+<div id="fundo"></div><div id="veu"></div>
+<div id="tudo">
+  <label class="busca"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-4-4"/></svg><input id="busca" placeholder="Pesquisar" spellcheck="false"></label>
+  <div id="usados"></div>
+  <div id="area"><div id="paginas"></div><div id="resultados"></div></div>
+  <div id="pontos"></div>
+</div>
+<div id="pasta"><div class="caixa"><input id="nomePasta" spellcheck="false"><div class="grade" id="gradePasta"></div></div></div>
+<div class="rodape">
+  <div class="eu"><span id="inicial"></span><b id="usuario"></b></div>
+  <div class="bt" data-dica="Organizar por categorias" id="btOrganizar">&#xE8CB;</div>
+  <div class="bt" data-dica="Configurações" data-acao="config">&#xE713;</div>
+  <div class="bt" data-dica="Bloquear" data-acao="bloquear">&#xE72E;</div>
+  <div class="bt" data-dica="Suspender" data-acao="suspender">&#xE708;</div>
+  <div class="bt" data-dica="Reiniciar" data-acao="reiniciar">&#xE777;</div>
+  <div class="bt" data-dica="Desligar" data-acao="desligar">&#xE7E8;</div>
+</div>
+<div id="ctx"></div><div id="aviso"></div>
+<div id="ajustes">
+  <h3>Aparência do menu</h3>
+  <div class="estilos" id="estilos"></div>
+  <label>Desfoque<input type="range" min="0" max="70" step="1" data-v="blur"><em></em></label>
+  <label>Escurecer<input type="range" min="0" max="80" step="1" data-v="escuro"><em></em></label>
+  <label>Véu (névoa)<input type="range" min="0" max="80" step="1" data-v="veu"><em></em></label>
+  <label>Cor<input type="range" min="50" max="200" step="5" data-v="sat"><em></em></label>
+  <label>Ícones<input type="range" min="75" max="150" step="5" data-v="escala"><em></em></label>
+  <div class="rod"><div id="ajOrganizar">Organizar por categorias</div><div id="ajPadrao">Restaurar padrão</div></div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+let apps = new Map();     // id -> {n, id, ic}
+let ordem = [];           // itens: "id" ou {pasta, nome, itens: [id]}
+let pagina = 0, porPagina = 35, colunas = 7;
+let arrasto = null;       // {de: 'grade'|'pasta', idx, pastaIdx}
+let pastaAberta = -1;
+let sel = 0;
+let CW = 118, CH = 112;
+
+const icone = a => a && a.ic ? `<img src="file:///${a.ic.replace(/\\/g, '/')}" draggable="false">` : `<span style="font-size:30px">${(a?.n || '?')[0]}</span>`;
+const nomeDe = it => typeof it === 'string' ? apps.get(it)?.n : it.nome;
+
+function medir() {
+  const area = $('#area').getBoundingClientRect();
+  colunas = Math.max(3, Math.min(9, Math.floor((area.width - 120) / CW)));
+  const linhas = Math.max(2, Math.min(6, Math.floor((area.height - 20) / CH)));
+  porPagina = colunas * linhas;
+}
+
+function elItem(it, idx, onde) {
+  const d = document.createElement('div');
+  d.className = 'app'; d.draggable = true; d.dataset.idx = idx;
+  if (typeof it === 'string') {
+    const a = apps.get(it);
+    d.innerHTML = `<div class="ic">${icone(a)}</div><div class="nome">${a.n.replace(/</g, '&lt;')}</div>`;
+    d.onclick = () => abrirApp(it);
+    d.oncontextmenu = e => menuCtx(e, it);
+  } else {
+    d.innerHTML = `<div class="ic"><div class="pasta-ic">${it.itens.slice(0, 9).map(i => icone(apps.get(i))).join('')}</div></div><div class="nome">${it.nome.replace(/</g, '&lt;')}</div>`;
+    d.onclick = () => abrirPasta(idx);
+  }
+  d.ondragstart = e => { arrasto = { de: onde, idx }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', '' + idx); setTimeout(() => d.classList.add('arrastando'), 0); };
+  d.ondragend = () => { d.classList.remove('arrastando'); limparAlvos(); arrasto = null; };
+  if (onde === 'grade') {
+    d.ondragover = e => {
+      if (!arrasto) return; e.preventDefault(); limparAlvos();
+      const r = d.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+      if (arrasto.de === 'grade' && +d.dataset.idx === arrasto.idx) return;
+      if (x > .28 && x < .72 && typeof it === 'string' || (x > .28 && x < .72 && typeof it !== 'string')) d.classList.add('alvo');
+      else d.classList.add(x <= .28 ? 'antes' : 'depois');
+    };
+    d.ondrop = e => { e.preventDefault(); e.stopPropagation(); soltar(+d.dataset.idx, d.classList.contains('alvo') ? 'juntar' : d.classList.contains('antes') ? 'antes' : 'depois'); };
+  }
+  return d;
+}
+function limparAlvos() { document.querySelectorAll('.alvo,.antes,.depois').forEach(x => x.classList.remove('alvo', 'antes', 'depois')); }
+
+function tirarArrastado() {
+  if (arrasto.de === 'pasta') {
+    const p = ordem[arrasto.pastaIdx]; const id = p.itens.splice(arrasto.idx, 1)[0];
+    if (p.itens.length === 1) ordem[arrasto.pastaIdx] = p.itens[0];
+    return { item: id, removido: null };
+  }
+  const item = ordem[arrasto.idx]; ordem[arrasto.idx] = null; return { item, removido: arrasto.idx };
+}
+
+function soltar(alvo, modo) {
+  if (!arrasto) return;
+  const { item } = tirarArrastado();
+  if (modo === 'juntar' && typeof item === 'string') {
+    const t = ordem[alvo];
+    if (typeof t === 'string') ordem[alvo] = { pasta: true, nome: 'Pasta', itens: [t, item] };
+    else if (t) t.itens.push(item);
+    else ordem.push(item);
+  } else {
+    ordem.splice(modo === 'antes' ? alvo : alvo + 1, 0, item);
+  }
+  ordem = ordem.filter(x => x !== null);
+  fecharPasta(false); salvar(); desenhar();
+}
+
+function desenhar(animar) {
+  medir();
+  const total = Math.max(1, Math.ceil(ordem.length / porPagina));
+  pagina = Math.min(pagina, total - 1);
+  const pgs = $('#paginas'); pgs.innerHTML = '';
+  for (let p = 0; p < total; p++) {
+    const g = document.createElement('div'); g.className = 'pagina' + (animar && p === pagina ? ' entrar' : '');
+    g.style.gridTemplateColumns = `repeat(${colunas}, ${CW}px)`;
+    ordem.slice(p * porPagina, (p + 1) * porPagina).forEach((it, i) => g.appendChild(elItem(it, p * porPagina + i, 'grade')));
+    if (animar && p === pagina) [...g.children].forEach((c, i) => c.style.animationDelay = Math.min(i * 6, 180) + 'ms');
+    pgs.appendChild(g);
+  }
+  pgs.style.transform = `translateX(${-pagina * 100}%)`;
+  $('#pontos').innerHTML = total > 1 ? Array.from({ length: total }, (_, i) => `<span class="${i === pagina ? 'ativo' : ''}" data-p="${i}"></span>`).join('') : '';
+  document.querySelectorAll('#pontos span').forEach(s => s.onclick = e => { e.stopPropagation(); irPara(+s.dataset.p); });
+}
+
+function irPara(p) {
+  const total = Math.max(1, Math.ceil(ordem.length / porPagina));
+  pagina = Math.max(0, Math.min(total - 1, p));
+  $('#paginas').style.transform = `translateX(${-pagina * 100}%)`;
+  document.querySelectorAll('#pontos span').forEach((s, i) => s.classList.toggle('ativo', i === pagina));
+}
+
+// troca de página: rodinha, setas, arrastar e encostar o ícone na borda
+let rodaTrava = 0;
+$('#area').addEventListener('wheel', e => {
+  if (document.body.classList.contains('buscando') || pastaAberta >= 0) return;
+  const now = Date.now(); if (now < rodaTrava) return;
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (Math.abs(d) < 8) return; rodaTrava = now + 450; irPara(pagina + (d > 0 ? 1 : -1));
+}, { passive: true });
+let bordaT = null;
+$('#area').addEventListener('dragover', e => {
+  e.preventDefault();
+  const w = innerWidth, x = e.clientX, lado = x < 50 ? -1 : x > w - 50 ? 1 : 0;
+  if (!lado) { clearTimeout(bordaT); bordaT = null; return; }
+  if (!bordaT) bordaT = setTimeout(() => { irPara(pagina + lado); bordaT = null; }, 550);
+});
+$('#area').addEventListener('drop', e => { e.preventDefault(); if (arrasto) soltar(ordem.length - 1, 'depois'); });
+let puxar = null;
+$('#area').addEventListener('pointerdown', e => { if (e.target.closest('.app') || e.button) return; puxar = { x: e.clientX, t: Date.now(), mov: false }; });
+addEventListener('pointermove', e => {
+  if (!puxar) return; const dx = e.clientX - puxar.x;
+  if (Math.abs(dx) > 6) { puxar.mov = true; $('#paginas').style.transition = 'none'; $('#paginas').style.transform = `translateX(calc(${-pagina * 100}% + ${dx}px))`; }
+});
+addEventListener('pointerup', e => {
+  if (!puxar) return; const dx = e.clientX - puxar.x, mov = puxar.mov; puxar = null;
+  $('#paginas').style.transition = '';
+  if (mov && Math.abs(dx) > 80) irPara(pagina + (dx < 0 ? 1 : -1)); else irPara(pagina);
+  if (!mov && !e.target.closest('.app,.busca,.rodape,#pontos,#ctx')) fechar();
+});
+
+// pastas
+function abrirPasta(idx) {
+  pastaAberta = idx; const p = ordem[idx];
+  $('#nomePasta').value = p.nome;
+  const g = $('#gradePasta'); g.innerHTML = '';
+  p.itens.forEach((id, i) => { const d = elItem(id, i, 'pasta'); d.ondragstart = e => { arrasto = { de: 'pasta', idx: i, pastaIdx: idx }; e.dataTransfer.setData('text/plain', 'p'); }; g.appendChild(d); });
+  $('#pasta').classList.add('aberta');
+}
+function fecharPasta(redesenhar = true) {
+  if (pastaAberta < 0) return;
+  const p = ordem[pastaAberta]; if (p && typeof p !== 'string') { p.nome = $('#nomePasta').value.trim() || 'Pasta'; salvar(); }
+  pastaAberta = -1; $('#pasta').classList.remove('aberta'); if (redesenhar) desenhar();
+}
+$('#pasta').onclick = e => { if (e.target.id === 'pasta') fecharPasta(); };
+$('#pasta').ondragover = e => { if (arrasto?.de === 'pasta' && !e.target.closest('.caixa')) { $('#pasta').classList.remove('aberta'); } };
+$('#nomePasta').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+
+// busca
+const AJUSTES = [['Wi-Fi e rede', 'ms-settings:network-wifi'], ['Bluetooth e dispositivos', 'ms-settings:bluetooth'], ['Tela e resolução', 'ms-settings:display'], ['Som', 'ms-settings:sound'],
+  ['Notificações', 'ms-settings:notifications'], ['Energia e bateria', 'ms-settings:powersleep'], ['Armazenamento', 'ms-settings:storagesense'], ['Personalização', 'ms-settings:personalization'],
+  ['Plano de fundo', 'ms-settings:personalization-background'], ['Cores e tema escuro', 'ms-settings:colors'], ['Barra de tarefas', 'ms-settings:taskbar'], ['Aplicativos instalados', 'ms-settings:appsfeatures'],
+  ['Aplicativos padrão', 'ms-settings:defaultapps'], ['Inicialização de apps', 'ms-settings:startupapps'], ['Contas', 'ms-settings:yourinfo'], ['Data e hora', 'ms-settings:dateandtime'],
+  ['Idioma e teclado', 'ms-settings:regionlanguage'], ['Jogos e modo de jogo', 'ms-settings:gaming-gamemode'], ['Acessibilidade', 'ms-settings:easeofaccess'], ['Privacidade', 'ms-settings:privacy'],
+  ['Windows Update', 'ms-settings:windowsupdate'], ['Segurança do Windows', 'ms-settings:windowsdefender'], ['Impressoras', 'ms-settings:printers'], ['Mouse', 'ms-settings:mousetouchpad'],
+  ['Luz noturna', 'ms-settings:nightlight'], ['Projetar', 'ms-settings:project'], ['Sobre o PC', 'ms-settings:about'], ['VPN', 'ms-settings:network-vpn'], ['Modo avião', 'ms-settings:network-airplanemode']];
+let recentes = [];
+function conta(q) {
+  if (!/^[\d\s+\-*/().,%^x×÷]+$/.test(q) || !/\d/.test(q) || !/[+\-*/^x×÷%]/.test(q)) return null;
+  try {
+    const e = q.replace(/,/g, '.').replace(/[x×]/g, '*').replace(/÷/g, '/').replace(/\^/g, '**').replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+    const v = calcular(e);
+    return Number.isFinite(v) ? +v.toPrecision(12) : null;
+  } catch { return null; }
+}
+// conta simples (+ - * / ** e parênteses) sem eval
+function calcular(s) {
+  const tk = s.match(/\d+(?:\.\d+)?|\*\*|[-+*/()]/g) || []; let i = 0;
+  const prim = () => { const x = tk[i++]; if (x === '(') { const v = soma(); i++; return v; } if (x === '-') return -prim(); if (x === '+') return prim(); const n = parseFloat(x); if (isNaN(n)) throw 0; return n; };
+  const pot = () => { const b = prim(); if (tk[i] === '**') { i++; return b ** pot(); } return b; };
+  const mult = () => { let v = pot(); while (tk[i] === '*' || tk[i] === '/') { const o = tk[i++], d = pot(); v = o === '*' ? v * d : v / d; } return v; };
+  const soma = () => { let v = mult(); while (tk[i] === '+' || tk[i] === '-') { const o = tk[i++], d = mult(); v = o === '+' ? v + d : v - d; } return v; };
+  const v = soma(); if (i !== tk.length) throw 0; return v;
+}
+function linha(ic, txt, sub, f) {
+  const d = document.createElement('div'); d.className = 'linha';
+  d.innerHTML = `<span class="lic">${ic}</span><div><b></b><small></small></div>`;
+  d.querySelector('b').textContent = txt; d.querySelector('small').textContent = sub; d.onclick = f; return d;
+}
+function buscar() {
+  const bruto = $('#busca').value.trim();
+  const q = norm(bruto);
+  document.body.classList.toggle('buscando', !!q);
+  if (!q) return;
+  const res = [...apps.values()].map(a => ({ a, n: norm(a.n) })).filter(x => x.n.includes(q))
+    .sort((x, y) => (y.n.startsWith(q) - x.n.startsWith(q)) || x.n.localeCompare(y.n)).map(x => x.a);
+  const r = $('#resultados'); r.innerHTML = '';
+  const v = conta(bruto);
+  const extra = document.createElement('div'); extra.className = 'extras';
+  if (v !== null) extra.appendChild(linha('&#xE8EF;', '= ' + v.toLocaleString('pt-BR', { maximumFractionDigits: 10 }), 'Calculadora · clique para copiar', () => { navigator.clipboard.writeText(String(v)); aviso('Resultado copiado'); }));
+  res.slice(0, 24).forEach(a => r.appendChild(elItem(a.id, -1, 'busca')));
+  const aj = AJUSTES.filter(([n]) => norm(n).includes(q)).slice(0, 4);
+  aj.forEach(([n, u]) => extra.appendChild(linha('&#xE713;', n, 'Configurações do Windows', () => { enh.menuAcao('ajuste', u); fechar(); })));
+  const arq = recentes.filter(n => norm(n).includes(q)).slice(0, 5);
+  arq.forEach(n => extra.appendChild(linha('&#xE8A5;', n, 'Arquivo recente', () => { enh.menuAcao('arquivo', n); fechar(); })));
+  extra.appendChild(linha('&#xE721;', `Pesquisar "${bruto}" no PC`, 'Busca do Windows', () => enh.menuAcao('pesquisar', bruto)));
+  if (!res.length && v === null && !aj.length && !arq.length) r.innerHTML = `<div class="vazio">Nenhum app encontrado.</div>`;
+  r.appendChild(extra);
+  sel = 0; marcar();
+}function marcar() { [...$('#resultados').children].forEach((c, i) => c.classList.toggle('sel', i === sel)); }
+$('#busca').oninput = buscar;
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (pastaAberta >= 0) fecharPasta(); else if ($('#busca').value) { $('#busca').value = ''; buscar(); } else fechar(); return; }
+  const buscando = document.body.classList.contains('buscando');
+  if (buscando && ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
+    const n = $('#resultados').querySelectorAll('.app').length, c = Math.max(1, Math.floor($('#resultados').clientWidth * .76 / CW));
+    sel = Math.max(0, Math.min(n - 1, sel + ({ ArrowRight: 1, ArrowLeft: -1, ArrowDown: c, ArrowUp: -c })[e.key])); marcar(); e.preventDefault(); return;
+  }
+  if (!buscando && pastaAberta < 0 && !$('#busca').value && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { irPara(pagina + (e.key === 'ArrowRight' ? 1 : -1)); return; }
+  if (e.key === 'Enter' && buscando) { const it = $('#resultados').querySelectorAll('.app')[sel] || $('#resultados .linha'); if (it) it.click(); else enh.menuAcao('pesquisar', $('#busca').value); return; }
+  if (e.key.length === 1 && !e.ctrlKey && !e.altKey && document.activeElement !== $('#busca') && document.activeElement !== $('#nomePasta')) $('#busca').focus();
+});
+
+// menu do botão direito
+function menuCtx(e, id) {
+  e.preventDefault();
+  const c = $('#ctx');
+  c.innerHTML = `<div data-a="abrir">Abrir</div><div data-a="admin">Executar como administrador</div><div data-a="local">Abrir local do arquivo</div><div data-a="desinstalar">Desinstalar</div>`;
+  c.style.display = 'block';
+  c.style.left = Math.min(e.clientX, innerWidth - 200) + 'px'; c.style.top = Math.min(e.clientY, innerHeight - 160) + 'px';
+  c.querySelectorAll('div').forEach(d => d.onclick = ev => { ev.stopPropagation(); c.style.display = 'none'; enh.menuAcao(d.dataset.a, id); if (d.dataset.a !== 'local') fechar(); });
+}
+addEventListener('pointerdown', e => { if (!e.target.closest('#ctx')) $('#ctx').style.display = 'none'; }, true);
+
+document.querySelectorAll('.rodape .bt[data-acao]').forEach(b => b.onclick = () => { enh.menuAcao(b.dataset.acao); fechar(); });
+
+let uso = {};
+function abrirApp(id) { uso[id] = (uso[id] || 0) + 1; salvar(); enh.menuAcao('abrir', id); fechar(); }
+function desenharUsados() {
+  const top = Object.entries(uso).filter(([id]) => apps.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 7);
+  const u = $('#usados'); u.innerHTML = '';
+  if (top.length < 3) { u.style.display = 'none'; return; }
+  u.style.display = '';
+  top.forEach(([id]) => { const a = apps.get(id), d = document.createElement('div'); d.className = 'usado'; d.title = a.n; d.innerHTML = icone(a); d.onclick = () => abrirApp(id); d.oncontextmenu = e => menuCtx(e, id); u.appendChild(d); });
+}
+function fechar() { enh.menuFechar(); }
+let tSalvar; function salvar() { clearTimeout(tSalvar); tSalvar = setTimeout(() => enh.menuSalvar({ v: 2, ordem, uso }), 300); }
+
+// juntar a ordem salva com os apps instalados agora
+function montar(lista, salvo) {
+  apps = new Map(lista.map(a => [a.id, a]));
+  const usados = new Set();
+  let o = (salvo?.ordem || []).map(it => {
+    if (typeof it === 'string') { if (!apps.has(it) || usados.has(it)) return null; usados.add(it); return it; }
+    it.itens = it.itens.filter(i => apps.has(i) && !usados.has(i) && usados.add(i));
+    return it.itens.length > 1 ? it : it.itens[0] || null;
+  }).filter(Boolean);
+  const novos = lista.filter(a => !usados.has(a.id));
+  // layout antigo (sem categorias) ou primeira vez: organiza tudo por categoria
+  if (!salvo?.ordem?.length || salvo.v !== 2) { ordem = organizar(lista); salvar(); return; }
+  // apps instalados depois: entram na pasta da categoria deles (se ela existir)
+  for (const a of novos) {
+    const cat = categoria(a);
+    const pasta = cat && o.find(x => typeof x !== 'string' && x.cat === cat);
+    if (pasta) pasta.itens.push(a.id); else o.push(a.id);
+  }
+  ordem = o;
+  if (novos.length) salvar();
+}
+
+// ---------- categorias ----------
+const norm = s => (s || '').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[̀-ͯ]/g, '');
+// ficam do lado de fora, nesta ordem
+const PRINCIPAIS = [/^(explorador de arquivos|file explorer)$/, /^microsoft edge$/, /^google chrome$/, /^(mozilla )?firefox$/, /^(configuracoes|settings)$/,
+  /^microsoft store$/, /^(bloco de notas|notepad)$/, /^(calculadora|calculator)$/, /^(fotos|photos)$/, /^(ferramenta de captura|snipping tool)$/,
+  /^terminal$/, /^whatsapp/, /^telegram/, /^spotify/, /^(outlook|outlook \(new\))$/, /^word$/, /^excel$/, /^powerpoint$/, /^steam$/, /^(claude|chatgpt|copilot)$/];
+const CATEGORIAS = [
+  ['Internet e conversas', /edge|chrome|firefox|opera|brave|vivaldi|whatsapp|telegram|discord|teams|zoom|skype|outlook|e-?mail|correio|thunderbird|torrent|anydesk|teamviewer|area de trabalho remota|remote desktop|assistencia rapida|quick assist|messenger|instagram|tiktok|slack|navegador|browser/],
+  ['Escritório', /\bword\b|excel|powerpoint|onenote|office|\baccess\b|publisher|bloco de notas|notepad|autoadesiva|sticky|calculadora|libreoffice|pdf|acrobat|\bto ?do\b|calendario|wps|evernote|notion|obsidian|planilha|documento/],
+  ['Fotos, vídeo e música', /fotos|photos|camera|paint|clipchamp|media player|reprodutor|spotify|vlc|gravador|recorder|musica|music|groove|filmes|dolby|realtek|audio|\bobs\b|capcut|photoshop|gimp|audacity|davinci|premiere|kdenlive|handbrake|player|video|imagem|shotcut|krita|inkscape|blender|captura|snip/],
+  ['Jogos', /xbox|steam|epic games|\bgame|jogo|minecraft|roblox|riot|battle\.net|ea app|ubisoft|\bgog\b|solitaire|paciencia|emulador|retroarch|fliperama/],
+  ['Programação e IA', /terminal|\bgit\b|git |python|visual studio|vs ?code|\bcode\b|wsl|ubuntu|debian|linux|ollama|claude|chatgpt|copilot|node|android studio|java|command ?palette|paleta de comandos|docker|postman|cursor|lm studio|jupyter|github/],
+  ['Utilitários', /configura|settings|painel de controle|control panel|executar|\brun\b|ferramentas administrativas|administrative|seguranca|security|backup|explorador|explorer|lenovo|dashboard|apple|powertoys|7-?zip|winrar|relogio|clock|alarme|click to do|dicas|tips|ajuda|get help|feedback|central|driver|nvidia|amd|intel|ccleaner|store|loja|clima|weather|mapas|maps|telefone|phone|link|xerife|introducao|get started|enhancer|voltar ao windows|acao com um clique/],
+];
+const tecnico = a => /^(Microsoft\.AutoGenerated|\{(1AC14E77|D65231B0|F38BF404)[0-9A-F-]*\}\\)/i.test(a.id) && !/enhancer|windows original|\bgit\b|python|idle|ubuntu|debian|wsl|node/i.test(a.n);
+const principal = a => PRINCIPAIS.findIndex(r => r.test(norm(a.n)));
+function categoria(a) {
+  if (tecnico(a)) return 'Ferramentas do Windows';
+  const n = norm(a.n) + ' ' + norm(a.id);
+  const c = CATEGORIAS.find(([, r]) => r.test(n));
+  return c ? c[0] : 'Outros';
+}
+function organizar(lista) {
+  const fora = lista.filter(a => principal(a) >= 0 && !tecnico(a)).sort((a, b) => principal(a) - principal(b));
+  const grupos = new Map([...CATEGORIAS.map(c => [c[0], []]), ['Outros', []], ['Ferramentas do Windows', []]]);
+  lista.filter(a => !fora.includes(a)).sort((a, b) => a.n.localeCompare(b.n, 'pt-BR')).forEach(a => grupos.get(categoria(a)).push(a.id));
+  // categoria com um app só vai para "Outros"
+  for (const [nome, itens] of grupos) if (nome !== 'Outros' && itens.length === 1) { grupos.get('Outros').push(itens[0]); grupos.set(nome, []); }
+  const pastas = [...grupos].filter(([, itens]) => itens.length > 1).map(([nome, itens]) => ({ pasta: true, nome, cat: nome, itens }));
+  const soltos = [...grupos].filter(([, itens]) => itens.length === 1).map(([, itens]) => itens[0]);
+  return [...fora.map(a => a.id), ...soltos, ...pastas];
+}
+function aviso(txt) { const a = $('#aviso'); a.textContent = txt; a.classList.add('mostra'); clearTimeout(a._t); a._t = setTimeout(() => a.classList.remove('mostra'), 2200); }
+$('#btOrganizar').onclick = () => { ordem = organizar([...apps.values()]); salvar(); pagina = 0; desenhar(true); aviso('Apps organizados por categoria'); };
+
+// ---------- aparência do menu (botão direito no fundo) ----------
+const ESTILOS = {
+  vidro:     { nome: 'Vidro claro', blur: 26, escuro: 5, veu: 8, sat: 140 },
+  desfocado: { nome: 'Desfocado', blur: 42, escuro: 22, veu: 38, sat: 135 },
+  escuro:    { nome: 'Escuro elegante', blur: 38, escuro: 38, veu: 40, sat: 150 },
+  nitido:    { nome: 'Nítido', blur: 0, escuro: 30, veu: 25, sat: 100 },
+  preto:     { nome: 'Bem escuro', blur: 42, escuro: 60, veu: 60, sat: 120 },
+};
+let ap = { ...ESTILOS.desfocado, escala: 100, estilo: 'desfocado' };
+function aplicarAparencia() {
+  const st = document.documentElement.style;
+  st.setProperty('--blur', ap.blur + 'px'); st.setProperty('--brilho', (1 - ap.escuro / 100).toFixed(2));
+  st.setProperty('--veu', (ap.veu / 100).toFixed(2)); st.setProperty('--sat', (ap.sat / 100).toFixed(2));
+  const E = Math.max(.75, Math.min(1.5, ap.escala / 100));
+  CW = Math.round(118 * E); CH = Math.round(112 * E);
+  st.setProperty('--cw', CW + 'px'); st.setProperty('--ch', CH + 'px'); st.setProperty('--ic', Math.round(64 * E) + 'px');
+}
+function pintarAjustes() {
+  const img = $('#fundo').style.backgroundImage.replace(/"/g, "'");
+  $('#estilos').innerHTML = Object.entries(ESTILOS).map(([k, e]) => `<div data-e="${k}" class="${ap.estilo === k ? 'sel' : ''}"><span><i style="background-image:${img};filter:blur(${e.blur / 8}px) brightness(${1 - e.escuro / 100}) saturate(${e.sat / 100})"></i></span>${e.nome}</div>`).join('');
+  document.querySelectorAll('#estilos [data-e]').forEach(d => d.onclick = () => { ap = { ...ap, ...ESTILOS[d.dataset.e], estilo: d.dataset.e }; mudou(); });
+  document.querySelectorAll('#ajustes [data-v]').forEach(i => {
+    i.value = ap[i.dataset.v];
+    i.nextElementSibling.textContent = i.dataset.v === 'blur' ? ap.blur + 'px' : ap[i.dataset.v] + '%';
+    i.oninput = () => { ap[i.dataset.v] = +i.value; if (i.dataset.v !== 'escala') ap.estilo = 'personalizado'; mudou(true); };
+  });
+}
+let tAp;
+function mudou(soValores) {
+  const escalaAntes = CW; aplicarAparencia();
+  if (CW !== escalaAntes) desenhar();
+  if (soValores) document.querySelectorAll('#ajustes [data-v]').forEach(i => i.nextElementSibling.textContent = i.dataset.v === 'blur' ? ap.blur + 'px' : ap[i.dataset.v] + '%');
+  else pintarAjustes();
+  document.querySelectorAll('#estilos [data-e]').forEach(d => d.classList.toggle('sel', d.dataset.e === ap.estilo));
+  clearTimeout(tAp); tAp = setTimeout(() => enh.salvarApp({ menu_aparencia: ap, menu_fundo: ap.estilo, menu_escala: ap.escala / 100 }), 400);
+}
+addEventListener('contextmenu', e => {
+  if (e.target.closest('.app,.usado,#ajustes,#ctx,input')) return;
+  e.preventDefault(); $('#ctx').style.display = 'none';
+  pintarAjustes();
+  const a = $('#ajustes'); a.classList.add('aberto');
+  a.style.left = Math.min(e.clientX, innerWidth - 320) + 'px'; a.style.top = Math.min(e.clientY, innerHeight - a.offsetHeight - 10) + 'px';
+});
+addEventListener('pointerdown', e => { if (!e.target.closest('#ajustes')) $('#ajustes').classList.remove('aberto'); }, true);
+$('#ajOrganizar').onclick = () => { $('#ajustes').classList.remove('aberto'); $('#btOrganizar').click(); };
+$('#ajPadrao').onclick = () => { ap = { ...ESTILOS.desfocado, escala: 100, estilo: 'desfocado' }; mudou(); };
+
+enh.aoAbrir(async ({ lista, salvo, fundo, cor, usuario, escala, estiloFundo, recentes: rec }) => {
+  recentes = rec || [];
+  const cfgAp = (await enh.config()).menu_aparencia;
+  ap = cfgAp ? { ...ap, ...cfgAp, escala: Math.round((+escala || 1) * 100) } : { ...ESTILOS[estiloFundo] || ESTILOS.desfocado, escala: Math.round((+escala || 1) * 100), estilo: ESTILOS[estiloFundo] ? estiloFundo : 'desfocado' };
+  $('#ajustes').classList.remove('aberto');
+  if (cor) document.documentElement.style.setProperty('--acento', cor);
+  aplicarAparencia();
+  if (fundo) $('#fundo').style.backgroundImage = `url("file:///${fundo.replace(/\\/g, '/')}")`;
+  $('#usuario').textContent = usuario; $('#inicial').textContent = (usuario || '?')[0].toUpperCase();
+  if (lista) { montar(lista, salvo); uso = salvo?.uso || uso; }
+  desenharUsados();
+  $('#busca').value = ''; document.body.classList.remove('buscando'); fecharPasta(false);
+  pagina = 0; desenhar(true);
+  requestAnimationFrame(() => document.body.classList.add('aberto'));
+  setTimeout(() => $('#busca').focus(), 50);
+});
+enh.aoFechar(() => { document.body.classList.remove('aberto'); fecharPasta(false); $('#ctx').style.display = 'none'; });
+addEventListener('resize', () => desenhar());
+</script>
+</body>
+</html>

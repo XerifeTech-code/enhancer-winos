@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src https://api.open-meteo.com https://economia.awesomeapi.com.br">
+<title>Enhancer Widgets</title>
+<style>
+html,body{margin:0;background:transparent;overflow:hidden;color:#fff;font-family:"Segoe UI Variable Text","Segoe UI",sans-serif;user-select:none}
+.col{display:flex;flex-direction:column;gap:10px}
+.g{background:rgba(14,16,34,.68);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:entra .4s cubic-bezier(.2,.9,.25,1) both}
+@keyframes entra{from{opacity:0;transform:translateY(10px) scale(.97)}}
+body.vidro .g{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);text-shadow:0 1px 3px rgba(0,0,0,.35)}
+body.colorido .g{border-color:rgba(255,255,255,.22)}
+body.colorido .g:nth-child(6n+1){background:linear-gradient(145deg,rgba(255,122,89,.82),rgba(168,85,247,.78))}
+body.colorido .g:nth-child(6n+2){background:linear-gradient(145deg,rgba(34,211,238,.78),rgba(59,130,246,.8))}
+body.colorido .g:nth-child(6n+3){background:linear-gradient(145deg,rgba(250,204,21,.8),rgba(249,115,22,.8))}
+body.colorido .g:nth-child(6n+4){background:linear-gradient(145deg,rgba(52,211,153,.8),rgba(20,184,166,.8))}
+body.colorido .g:nth-child(6n+5){background:linear-gradient(145deg,rgba(236,72,153,.8),rgba(139,92,246,.8))}
+body.colorido .g:nth-child(6n){background:linear-gradient(145deg,rgba(99,102,241,.82),rgba(14,165,233,.8))}
+.hora{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;font-size:56px;font-weight:700;line-height:1;letter-spacing:-1px}
+.hora small{font-size:20px;opacity:.7;margin-left:6px;font-weight:600}
+.data{margin-top:6px;font-size:14px;text-transform:capitalize;opacity:.92}
+.rot{display:flex;justify-content:space-between;font-size:11px;font-weight:700;opacity:.85;margin-bottom:8px;letter-spacing:.4px}
+.sem{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.sem div{border-radius:10px;padding:5px 0;background:rgba(255,255,255,.08)}
+.sem div.hoje{background:#fff;color:#14142b}
+.sem b{display:block;font-size:15px;margin-top:1px}.sem span{font-size:10px;font-weight:700;opacity:.8}
+.mes{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px}
+.mes span{padding:4px 0;border-radius:8px}.mes .cab{font-size:10px;font-weight:700;opacity:.7}.mes .fora{opacity:.3}
+.mes .hoje{background:#fff;color:#14142b;font-weight:700}
+.tempo{display:flex;justify-content:space-between;align-items:center}
+.graus{font-size:42px;font-weight:700;line-height:1.05}
+.horas{display:grid;grid-template-columns:repeat(5,1fr);margin-top:10px;text-align:center;font-size:12px}
+.horas b{display:block;margin-top:2px}
+.cot{display:flex;justify-content:space-between;padding:4px 0;font-size:14px}
+.cot b{display:inline-block;min-width:60px;text-align:right;font-size:13px}
+.up{color:#5cf2a0}.down{color:#ff8a8a}
+body.colorido .up{color:#d9ffe9}body.colorido .down{color:#ffe0e0}
+.sub{font-size:12px;opacity:.9}
+.medidor{margin:6px 0 10px}.medidor:last-child{margin-bottom:0}
+.medidor .t{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+.medidor .b{height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}
+.medidor .b i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#22d3ee,#a855f7);transition:width .6s}
+.fuso{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0}
+.fuso b{font-size:22px;font-weight:700}.fuso small{display:block;font-size:11px;opacity:.7}
+.nota{font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.cont{font-size:40px;font-weight:700;line-height:1.05}
+.bat{display:flex;align-items:center;gap:14px}
+.pilha{width:58px;height:28px;border:2px solid rgba(255,255,255,.85);border-radius:7px;padding:2px;position:relative}
+.pilha::after{content:"";position:absolute;right:-6px;top:8px;width:3px;height:8px;border-radius:0 2px 2px 0;background:rgba(255,255,255,.85)}
+.pilha i{display:block;height:100%;border-radius:4px;background:#5cf2a0}
+.g{position:relative}
+body.editando .g{cursor:grab;animation:tremer .28s ease-in-out infinite alternate;outline:2px dashed rgba(255,255,255,.55);outline-offset:3px}
+body.editando .g:nth-child(2n){animation-delay:.14s}
+body.editando .g.pegando{opacity:.35}
+body.editando .g.antes::before{content:"";position:absolute;left:10px;right:10px;top:-8px;height:4px;border-radius:2px;background:#4cc2ff}
+body.editando .g.depois::after{content:"";position:absolute;left:10px;right:10px;bottom:-8px;height:4px;border-radius:2px;background:#4cc2ff}
+@keyframes tremer{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
+.x{display:none;position:absolute;top:-8px;left:-8px;width:24px;height:24px;border-radius:50%;background:#3a3a46;border:1px solid rgba(255,255,255,.4);font:12px "Segoe Fluent Icons","Segoe MDL2 Assets";align-items:center;justify-content:center;z-index:2;cursor:default}
+body.editando .x{display:flex}
+#barraEd{display:none;position:sticky;top:0;z-index:5;gap:8px;justify-content:center;padding:4px 0 8px}
+body.editando #barraEd{display:flex}
+#barraEd button{all:unset;padding:8px 16px;border-radius:10px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);font-size:13px;font-weight:600}
+#barraEd button.ok{background:#4cc2ff;color:#00131f;border-color:transparent}
+.noticia{display:block;padding:6px 0;font-size:13px;line-height:1.3;border-top:1px solid rgba(255,255,255,.1);cursor:default}
+.noticia:first-of-type{border-top:0}.noticia:hover{text-decoration:underline}
+.toc{display:flex;gap:12px;align-items:center}
+.toc .capa{width:58px;height:58px;border-radius:12px;flex-shrink:0;background:linear-gradient(135deg,#ff7a59,#a855f7 55%,#22d3ee) center/cover}
+.toc .txt{flex:1;min-width:0}.toc b,.toc small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.toc small{opacity:.7;font-size:12px;margin-top:2px}
+.ctr{display:flex;gap:4px;margin-top:10px;justify-content:center}
+.ctr span{width:36px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:15px "Segoe Fluent Icons","Segoe MDL2 Assets";background:rgba(255,255,255,.1);cursor:default}
+.ctr span:hover{background:rgba(255,255,255,.22)}
+.tarefa{display:flex;gap:9px;align-items:center;padding:5px 0;font-size:14px;cursor:default}
+.tarefa i{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.7);flex-shrink:0;font:10px "Segoe Fluent Icons","Segoe MDL2 Assets";display:flex;align-items:center;justify-content:center;font-style:normal}
+.tarefa.feita{opacity:.5;text-decoration:line-through}.tarefa.feita i{background:#5cf2a0;border-color:#5cf2a0;color:#0b2a1b}
+</style>
+</head>
+<body>
+<div id="barraEd"><button id="btAdd">+ Adicionar</button><button class="ok" id="btOk">Concluir</button></div><div class="col" id="col"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const p2 = (n) => String(n).padStart(2, '0');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const COND = { 0: 'Céu limpo', 1: 'Poucas nuvens', 2: 'Parcialmente nublado', 3: 'Nublado', 45: 'Neblina', 48: 'Neblina', 51: 'Garoa', 53: 'Garoa', 55: 'Garoa forte', 61: 'Chuva fraca', 63: 'Chuva', 65: 'Chuva forte', 80: 'Pancadas de chuva', 81: 'Pancadas de chuva', 82: 'Temporal', 95: 'Trovoadas', 96: 'Trovoadas', 99: 'Trovoadas' };
+const MOEDAS = { USD: ['Dólar', 2], EUR: ['Euro', 2], GBP: ['Libra', 2], ARS: ['Peso argentino', 3], JPY: ['Iene', 3], CAD: ['Dólar canadense', 2], CHF: ['Franco suíço', 2], CNY: ['Yuan', 2], BTC: ['Bitcoin', 0], ETH: ['Ethereum', 0] };
+let cfg = {};
+const timers = [];
+
+// cada widget: html inicial + função que atualiza (e de quanto em quanto tempo)
+const W = {
+  relogio: { html: () => '<div class="hora" id="hora">--:--</div><div class="data" id="data"></div>', cada: 1000, rodar() {
+    const n = new Date();
+    $('hora').innerHTML = p2(n.getHours()) + ':' + p2(n.getMinutes()) + '<small>' + p2(n.getSeconds()) + '</small>';
+    $('data').textContent = n.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  } },
+  semana: { html: () => '<div class="rot"><span id="semana">SEMANA</span><span id="mes"></span></div><div class="sem" id="dias"></div>', cada: 60000, rodar() {
+    const n = new Date();
+    const seg = new Date(n); seg.setDate(n.getDate() - ((n.getDay() + 6) % 7));
+    $('dias').innerHTML = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((l, i) => {
+      const d = new Date(seg); d.setDate(seg.getDate() + i);
+      return '<div class="' + (d.toDateString() === n.toDateString() ? 'hoje' : '') + '"><span>' + l + '</span><b>' + d.getDate() + '</b></div>';
+    }).join('');
+    const th = new Date(n); th.setDate(n.getDate() + 3 - ((n.getDay() + 6) % 7));
+    const y1 = new Date(th.getFullYear(), 0, 4);
+    $('semana').textContent = 'SEMANA ' + (1 + Math.round(((th - y1) / 864e5 - 3 + ((y1.getDay() + 6) % 7)) / 7));
+    $('mes').textContent = n.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase();
+  } },
+  calendario: { html: () => '<div class="rot"><span id="calMes"></span><span id="calAno"></span></div><div class="mes" id="calDias"></div>', cada: 60000, rodar() {
+    const n = new Date(), ini = new Date(n.getFullYear(), n.getMonth(), 1);
+    const comeco = new Date(ini); comeco.setDate(1 - ((ini.getDay() + 6) % 7));
+    let h = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map(l => '<span class="cab">' + l + '</span>').join('');
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(comeco); d.setDate(comeco.getDate() + i);
+      if (i === 35 && d.getMonth() !== n.getMonth()) break;
+      h += '<span class="' + (d.toDateString() === n.toDateString() ? 'hoje' : d.getMonth() !== n.getMonth() ? 'fora' : '') + '">' + d.getDate() + '</span>';
+    }
+    $('calDias').innerHTML = h;
+    $('calMes').textContent = n.toLocaleDateString('pt-BR', { month: 'long' }).toUpperCase(); $('calAno').textContent = n.getFullYear();
+  } },
+  clima: { html: () => '<div class="tempo"><div><div style="font-size:14px;font-weight:600" id="cidade"></div><div class="graus" id="graus">--°</div><div class="sub" id="cond">Carregando clima…</div></div>' +
+      '<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-width="1.6" aria-hidden="true"><path d="M8 3v1.5M3.5 8H2M4.8 4.8l1 1M12.2 4.8l-1 1" stroke="#ffd166"/><circle cx="8.5" cy="8.5" r="3" stroke="#ffd166"/><path d="M8 20h10a4 4 0 0 0 0-8a5.5 5.5 0 0 0-10.4 1.8A3.2 3.2 0 0 0 8 20z" stroke="#fff" fill="rgba(255,255,255,.15)"/></svg></div><div class="horas" id="horas"></div>',
+    cada: 20 * 60000, async rodar() {
+      const c = cfg.cidade || { nome: 'São Paulo', lat: -23.55, lon: -46.63 };
+      $('cidade').textContent = c.nome;
+      try {
+        const j = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon +
+          '&current=temperature_2m,weather_code&hourly=temperature_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2')).json();
+        $('graus').textContent = Math.round(j.current.temperature_2m) + '°';
+        $('cond').textContent = (COND[j.current.weather_code] || 'Tempo') + ' · máx ' + Math.round(j.daily.temperature_2m_max[0]) + '° mín ' + Math.round(j.daily.temperature_2m_min[0]) + '°';
+        const agora = new Date().getHours(); let h = '';
+        for (let i = 1; i <= 5; i++) { const k = agora + i; h += '<div><span style="opacity:.8">' + (k % 24) + 'h</span><b>' + Math.round(j.hourly.temperature_2m[k]) + '°</b></div>'; }
+        $('horas').innerHTML = h;
+      } catch (e) { $('cond').textContent = 'Sem conexão'; }
+    } },
+  cotacoes: { html: () => '<div class="rot"><span>COTAÇÕES</span><span id="cotHora"></span></div><div id="cots"><div class="sub">Carregando…</div></div>', cada: 5 * 60000, async rodar() {
+    const lista = (cfg.moedas && cfg.moedas.length ? cfg.moedas : ['USD', 'EUR', 'BTC']).filter(m => MOEDAS[m]);
+    try {
+      const j = await (await fetch('https://economia.awesomeapi.com.br/json/last/' + lista.map(m => m + '-BRL').join(','))).json();
+      $('cots').innerHTML = lista.map(m => {
+        const x = j[m + 'BRL']; if (!x) return '';
+        const [nome, d] = MOEDAS[m], v = Number(x.bid), p = Number(x.pctChange);
+        const val = d === 0 ? 'R$ ' + Math.round(v / 1000).toLocaleString('pt-BR') + ' mil' : 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+        return '<div class="cot"><span style="font-weight:600">' + nome + '</span><span>' + val + ' <b class="' + (p >= 0 ? 'up' : 'down') + '">' + (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p).toFixed(2).replace('.', ',') + '%</b></span></div>';
+      }).join('');
+      const n = new Date(); $('cotHora').textContent = p2(n.getHours()) + ':' + p2(n.getMinutes());
+    } catch (e) { $('cots').innerHTML = '<div class="sub">Sem conexão</div>'; }
+  } },
+  sistema: { html: () => '<div class="rot"><span>DESEMPENHO DO PC</span><span id="ligado"></span></div>' +
+      '<div class="medidor"><div class="t"><span>Processador</span><b id="cpuN">–</b></div><div class="b"><i id="cpuB" style="width:0"></i></div></div>' +
+      '<div class="medidor"><div class="t"><span>Memória</span><b id="memN">–</b></div><div class="b"><i id="memB" style="width:0"></i></div></div>',
+    cada: 3000, async rodar() {
+      const s = await window.enh.sistema();
+      $('cpuN').textContent = s.cpu + '%'; $('cpuB').style.width = s.cpu + '%';
+      const p = Math.round(s.memUsada / s.memTotal * 100);
+      $('memN').textContent = (s.memUsada / 1073741824).toFixed(1).replace('.', ',') + ' de ' + Math.round(s.memTotal / 1073741824) + ' GB'; $('memB').style.width = p + '%';
+      const h = Math.floor(s.ligadoHa / 3600); $('ligado').textContent = 'LIGADO HÁ ' + (h >= 24 ? Math.floor(h / 24) + 'D ' + (h % 24) + 'H' : h + 'H ' + Math.floor(s.ligadoHa % 3600 / 60) + 'MIN');
+    } },
+  bateria: { html: () => '<div class="rot"><span>BATERIA</span><span id="batEst"></span></div><div class="bat"><div class="pilha"><i id="batB" style="width:0"></i></div><div class="graus" id="batN">–</div></div>', cada: 60000, async rodar() {
+    try {
+      const b = await navigator.getBattery(); const p = Math.round(b.level * 100);
+      $('batN').textContent = p + '%'; $('batB').style.width = p + '%';
+      $('batB').style.background = p <= 20 && !b.charging ? '#ff8a8a' : '#5cf2a0';
+      $('batEst').textContent = b.charging ? (p === 100 ? 'CARREGADA' : 'CARREGANDO') : b.dischargingTime !== Infinity ? 'CERCA DE ' + Math.max(1, Math.round(b.dischargingTime / 3600)) + 'H RESTANTES' : 'NA BATERIA';
+      b.onlevelchange = b.onchargingchange = () => W.bateria.rodar();
+    } catch { $('batN').textContent = '—'; }
+  } },
+  mundial: { html: () => '<div class="rot"><span>RELÓGIO MUNDIAL</span></div><div id="fusos"></div>', cada: 15000, rodar() {
+    const lista = cfg.fusos && cfg.fusos.length ? cfg.fusos : [{ nome: 'Nova York', tz: 'America/New_York' }, { nome: 'Londres', tz: 'Europe/London' }, { nome: 'Tóquio', tz: 'Asia/Tokyo' }];
+    const n = new Date();
+    $('fusos').innerHTML = lista.map(f => {
+      try {
+        const h = n.toLocaleTimeString('pt-BR', { timeZone: f.tz, hour: '2-digit', minute: '2-digit' });
+        const dia = n.toLocaleDateString('pt-BR', { timeZone: f.tz, weekday: 'short' });
+        return '<div class="fuso"><div>' + esc(f.nome) + '<small>' + dia + '</small></div><b>' + h + '</b></div>';
+      } catch { return ''; }
+    }).join('');
+  } },
+  nota: { html: () => '<div class="rot"><span>LEMBRETE</span></div><div class="nota" id="notaTxt"></div>', cada: 0, rodar() {
+    $('notaTxt').textContent = cfg.nota || 'Escreva seu lembrete no painel do Enhancer WinOS.';
+  } },
+  contagem: { html: () => '<div class="rot"><span id="contTit">CONTAGEM</span></div><div class="cont" id="contN">–</div><div class="sub" id="contSub"></div>', cada: 60000, rodar() {
+    const c = cfg.contagem || {};
+    $('contTit').textContent = (c.titulo || 'Contagem regressiva').toUpperCase();
+    if (!c.data) { $('contN').textContent = '—'; $('contSub').textContent = 'Escolha a data no painel'; return; }
+    const alvo = new Date(c.data + 'T00:00:00'), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const d = Math.round((alvo - hoje) / 864e5);
+    $('contN').textContent = d > 0 ? d + (d === 1 ? ' dia' : ' dias') : d === 0 ? 'É hoje!' : 'Passou';
+    $('contSub').textContent = alvo.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  } },
+  noticias: { html: () => '<div class="rot"><span>NOTÍCIAS · G1</span><span id="notHora"></span></div><div id="nots"><div class="sub">Carregando…</div></div>', cada: 15 * 60000, async rodar() {
+    const l = await window.enh.noticias();
+    if (!l.length) { $('nots').innerHTML = '<div class="sub">Sem conexão</div>'; return; }
+    $('nots').innerHTML = l.slice(0, 4).map(n => '<div class="noticia" data-link="' + esc(n.link) + '">' + esc(n.titulo) + '</div>').join('');
+    $('nots').querySelectorAll('[data-link]').forEach(d => d.onclick = () => window.enh.abrirLink(d.dataset.link));
+    const n = new Date(); $('notHora').textContent = p2(n.getHours()) + ':' + p2(n.getMinutes());
+  } },
+  tocando: { html: () => '<div class="rot"><span>TOCANDO AGORA</span></div><div class="toc"><div class="capa" id="tocCapa"></div><div class="txt"><b id="tocTit">Nada tocando</b><small id="tocArt">Abra uma música ou vídeo</small></div></div>' +
+      '<div class="ctr"><span data-m="anterior">&#xE892;</span><span data-m="tocar" id="tocBt">&#xE768;</span><span data-m="proxima">&#xE893;</span></div>', cada: 3000, async rodar() {
+    const r = await window.enh.tocando(); const m = r && r.midia;
+    $('tocTit').textContent = m && m.titulo ? m.titulo : 'Nada tocando';
+    $('tocArt').textContent = m && m.titulo ? (m.artista || '') : 'Abra uma música ou vídeo';
+    $('tocBt').innerHTML = m && m.tocando ? '&#xE769;' : '&#xE768;';
+    $('tocCapa').style.backgroundImage = m && m.capa ? 'url(data:image/jpeg;base64,' + m.capa + ')' : '';
+    document.querySelectorAll('.ctr [data-m]').forEach(b => b.onclick = async () => { await window.enh.midia(b.dataset.m); W.tocando.rodar(); });
+  } },
+  tarefas: { html: () => '<div class="rot"><span>TAREFAS</span><span id="tarN"></span></div><div id="tars"></div>', cada: 0, rodar() {
+    const l = Array.isArray(cfg.tarefas) ? cfg.tarefas : [];
+    $('tars').innerHTML = l.length ? l.map((x, i) => '<div class="tarefa ' + (x.feita ? 'feita' : '') + '" data-i="' + i + '"><i>' + (x.feita ? '&#xE73E;' : '') + '</i>' + esc(x.texto) + '</div>').join('')
+      : '<div class="sub">Adicione tarefas no painel (botão direito → Mais opções).</div>';
+    $('tarN').textContent = l.length ? l.filter(x => !x.feita).length + ' PENDENTES' : '';
+    $('tars').querySelectorAll('.tarefa').forEach(d => d.onclick = () => { if (editando) return; l[+d.dataset.i].feita = !l[+d.dataset.i].feita; window.enh.salvarApp({ tarefas: l }); });
+  } },
+  internet: { html: () => '<div class="rot"><span>INTERNET</span><span id="netRede"></span></div><div class="tempo"><div><div class="graus" id="netMs">–</div><div class="sub" id="netTxt">Medindo…</div></div>' +
+      '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.2" fill="#fff"/></svg></div>', cada: 30000, async rodar() {
+    const r = await window.enh.internet();
+    if (!r.online) { $('netMs').textContent = 'Off'; $('netTxt').textContent = 'Sem internet'; return; }
+    $('netMs').textContent = r.ms + ' ms';
+    $('netTxt').textContent = r.ms < 60 ? 'Conexão excelente' : r.ms < 150 ? 'Conexão boa' : r.ms < 400 ? 'Conexão lenta' : 'Conexão muito lenta';
+  } },
+};
+
+let editando = false, lista = [];
+function montar() {
+  timers.splice(0).forEach(clearInterval);
+  lista = (Array.isArray(cfg.widgets_lista) ? cfg.widgets_lista : ['relogio', 'semana', 'clima', 'cotacoes']).filter(t => W[t]);
+  document.body.className = (cfg.widgets_estilo || 'escuro') + (editando ? ' editando' : '');
+  document.body.style.zoom = Math.max(.8, Math.min(1.4, +cfg.widgets_escala || 1));
+  $('col').innerHTML = lista.map((t, i) => '<div class="g" data-t="' + t + '" style="animation-delay:' + i * 60 + 'ms"><span class="x" title="Remover">&#xE711;</span>' + W[t].html() + '</div>').join('')
+    || '<div class="g"><div class="sub">Nenhum widget. Clique com o botão direito para adicionar.</div></div>';
+  lista.forEach(t => { try { W[t].rodar(); } catch {} if (W[t].cada) timers.push(setInterval(() => { try { W[t].rodar(); } catch {} }, W[t].cada)); });
+  ligarEdicao();
+}
+
+// ---- botão direito e mouse: a janela só "pega" o mouse em cima de um widget ----
+let sobre = false;
+addEventListener('mousemove', e => {
+  const agora = editando || !!e.target.closest('.g');
+  if (agora !== sobre) { sobre = agora; window.enh.widgetsMouse(agora); }
+});
+addEventListener('mouseleave', () => { if (sobre && !editando) { sobre = false; window.enh.widgetsMouse(false); } });
+addEventListener('contextmenu', e => { e.preventDefault(); const g = e.target.closest('.g'); window.enh.widgetsMenu(g ? g.dataset.t : null); });
+
+// ---- modo edição: arrastar para mudar a ordem, X para remover ----
+let pegando = null;
+function ligarEdicao() {
+  document.querySelectorAll('.g[data-t]').forEach(g => {
+    g.querySelector('.x').onclick = e => { e.stopPropagation(); lista = lista.filter(t => t !== g.dataset.t); window.enh.widgetsOrdem(lista); };
+    g.onpointerdown = e => { if (!editando || e.button || e.target.closest('.x')) return; pegando = g; g.classList.add('pegando'); g.setPointerCapture(e.pointerId); };
+    g.onpointermove = e => {
+      if (pegando !== g) return;
+      document.querySelectorAll('.antes,.depois').forEach(x => x.classList.remove('antes', 'depois'));
+      const alvo = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest && x.closest('.g[data-t]')).find(x => x && x !== g);
+      if (alvo) { const r = alvo.getBoundingClientRect(); alvo.classList.add(e.clientY < r.top + r.height / 2 ? 'antes' : 'depois'); }
+    };
+    g.onpointerup = () => {
+      if (pegando !== g) return;
+      const alvo = document.querySelector('.antes,.depois');
+      g.classList.remove('pegando'); pegando = null;
+      if (alvo) {
+        const de = lista.indexOf(g.dataset.t); lista.splice(de, 1);
+        let para = lista.indexOf(alvo.dataset.t) + (alvo.classList.contains('depois') ? 1 : 0);
+        lista.splice(para, 0, g.dataset.t); window.enh.widgetsOrdem(lista);
+      }
+      document.querySelectorAll('.antes,.depois').forEach(x => x.classList.remove('antes', 'depois'));
+    };
+  });
+}
+$('btOk').onclick = () => window.enh.widgetsEditar(false);
+$('btAdd').onclick = () => window.enh.widgetsMenu(null);
+window.enh.aoEditar(s => { editando = s; document.body.classList.toggle('editando', s); sobre = s; });
+
+window.enh.config().then(c => { cfg = c; montar(); });
+window.enh.aoConfig(c => { cfg = c; montar(); });
+</script>
+</body>
+</html>

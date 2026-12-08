@@ -1,0 +1,28 @@
+﻿Enhancer WinOS — Licença de uso
+Copyright (c) 2026 Xerife Tech · youtube.com/@xerifetech
+
+O Enhancer WinOS é GRATUITO.
+
+Você pode:
+  • usar em quantos computadores quiser, em casa ou no trabalho;
+  • compartilhar o instalador sem modificar os arquivos,
+    desde que mantenha o crédito "Criado por Xerife Tech";
+  • estudar o código e compilar a sua própria cópia para uso pessoal.
+
+Você não pode:
+  • vender o Enhancer WinOS, cobrar por ele ou incluí-lo em pacotes pagos;
+  • distribuir versões modificadas como se fossem a original.
+
+O Enhancer WinOS não é afiliado à Microsoft nem à Apple. "Windows" é marca da
+Microsoft; "macOS" é marca da Apple. O programa é fornecido "como está", sem
+garantias de qualquer tipo: o autor não se responsabiliza por danos ou perda de
+dados. Tudo o que ele muda pode ser desfeito em "Voltar ao Windows original".
+
+Os planos de fundo da pasta "fundos" foram criados com IA local para o projeto
+e seguem esta mesma licença.
+
+Componentes de terceiros (com as próprias licenças):
+  • Electron — MIT
+  • windows-rs (crates windows / windows-core) — MIT ou Apache-2.0
+  • serde / serde_json — MIT ou Apache-2.0
+  • Inno Setup (para gerar o instalador) — licença Inno Setup

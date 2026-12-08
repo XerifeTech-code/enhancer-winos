@@ -1,0 +1,14 @@
+﻿# dependências e compilados
+app/node_modules/
+barra/target/
+barra/gerador/target/
+dist/
+bin/
+
+# configurações e testes locais
+app/config.json
+config/
+backup/
+fundos-teste/
+design/
+*.log
