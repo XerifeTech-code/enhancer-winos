@@ -140,7 +140,7 @@ struct Estado {
     capa_notif: Option<Border>,
     cand_raiz: Vec<u64>, // grades da barra vistas (o Windows recria a barra ao trocar tema/fundo)
     cand_rep: Vec<u64>,
-    pilhas: Vec<(Border, Icone)>, // Downloads e Lixeira
+    pilhas: Vec<(Border, Icone, TranslateTransform)>, // Downloads e Lixeira (andam por deslocamento visual: não mexem no layout da barra)
 }
 
 static LEITOR: AtomicBool = AtomicBool::new(false);
@@ -148,6 +148,20 @@ static CONFERIR_PENDENTE: AtomicBool = AtomicBool::new(false);
 
 thread_local! {
     static ESTADO: RefCell<Estado> = RefCell::new(Estado::default());
+    static RAJADA: std::cell::Cell<(Option<Instant>, u32)> = const { std::cell::Cell::new((None, 0)) };
+}
+
+// Freio: se a barra pede para se redesenhar muitas vezes seguidas, o Dock não mexe em nada até ela assentar.
+// (Mexer a cada redesenho, sem parar, faz o próprio Windows derrubar a barra: erro 0xC000027B no Windows.UI.Xaml.)
+fn rajada_demais() -> bool {
+    RAJADA.with(|r| {
+        let (ini, n) = r.get();
+        let agora = Instant::now();
+        let (ini, n) = match ini { Some(i) if agora.duration_since(i).as_millis() < 150 => (i, n + 1), _ => (agora, 1) };
+        r.set((Some(ini), n));
+        if n == 21 { log("barra redesenhando sem parar: Dock esperando ela assentar"); }
+        n > 20
+    })
 }
 
 fn proteger<F: FnOnce()>(f: F) {
@@ -295,6 +309,7 @@ fn botoes_visiveis(e: &Estado) -> Vec<(UIElement, f64, f64)> {
 
 fn atualizar_layout(e: &mut Estado) {
     if !e.preparado { return; }
+    if rajada_demais() { return; }
     let (Some(m), Some(comp)) = (mouse(), compositor()) else { return };
     let botoes = botoes_visiveis(e);
     if botoes.is_empty() { return; }
@@ -628,6 +643,8 @@ fn criar_pilhas(e: &mut Estado) {
             let _ = Grid::SetColumnSpan(&fe, 50);
         }
         let Ok(ui) = b.cast::<UIElement>() else { return };
+        let Ok(desloc) = TranslateTransform::new() else { return };
+        if let Ok(tr) = desloc.cast::<Transform>() { let _ = ui.SetRenderTransform(&tr); }
         if let (Ok(d), Some(dc)) = (b.cast::<DependencyObject>(), texto(dica, 12.0, false).and_then(|t| t.cast::<IInspectable>().ok())) {
             let _ = ToolTipService::SetToolTip(&d, &dc);
         }
@@ -643,7 +660,7 @@ fn criar_pilhas(e: &mut Estado) {
         let _ = visual.SetCenterPoint(Vector3 { x: (PILHA_LADO / 2.0) as f32, y: PILHA_LADO as f32, z: 0.0 });
         let ic = Icone { visual, props, botao: ui.clone(), centro: 0.0 };
         animar_icone(&comp, &m, &ic);
-        e.pilhas.push((b, ic));
+        e.pilhas.push((b, ic, desloc));
     }
     log("Downloads e Lixeira criados no Dock");
 }
@@ -653,16 +670,21 @@ fn posicionar_pilhas(e: &mut Estado, botoes: &[(UIElement, f64, f64)]) {
     let Some(raiz) = e.raiz.as_ref().and_then(|r| r.cast::<UIElement>().ok()) else { return };
     let alt = e.raiz.as_ref().and_then(|r| r.cast::<FrameworkElement>().ok()).and_then(|f| f.ActualHeight().ok()).unwrap_or(48.0);
     let Some(ult) = botoes.last() else { return };
-    for (i, (b, ic)) in e.pilhas.iter_mut().enumerate() {
-        let (Ok(u), Ok(fe)) = (b.cast::<UIElement>(), b.cast::<FrameworkElement>()) else { continue };
-        let _ = u.SetVisibility(if ligado { Visibility::Visible } else { Visibility::Collapsed });
+    for (i, (b, ic, desloc)) in e.pilhas.iter_mut().enumerate() {
+        let Ok(u) = b.cast::<UIElement>() else { continue };
+        let vis = if ligado { Visibility::Visible } else { Visibility::Collapsed };
+        if u.Visibility().map(|v| v != vis).unwrap_or(true) { let _ = u.SetVisibility(vis); }
         if !ligado { continue; }
-        let Ok(t) = raiz.TransformToVisual(&u) else { continue };
-        let Ok(o) = t.TransformPoint(Point { X: 0.0, Y: 0.0 }) else { continue };
-        let m = fe.Margin().unwrap_or_default();
+        // onde a peça está agora na barra (já com o deslocamento atual) -> origem dela no layout
+        let Ok(t) = u.TransformToVisual(&raiz) else { continue };
+        let Ok(p) = t.TransformPoint(Point { X: 0.0, Y: 0.0 }) else { continue };
+        let (dx, dy) = (desloc.X().unwrap_or(0.0), desloc.Y().unwrap_or(0.0));
+        let (ox, oy) = (p.X as f64 - dx, p.Y as f64 - dy);
         let pos = ult.1 + ult.2 + PILHA_GAP + i as f64 * PILHA_PASSO;
-        let (x, y) = ((m.Left + o.X as f64 + pos).round(), (m.Top + o.Y as f64 + (alt - PILHA_LADO) / 2.0).round());
-        if (m.Left - x).abs() > 0.5 || (m.Top - y).abs() > 0.5 { let _ = fe.SetMargin(Thickness { Left: x, Top: y, Right: 0.0, Bottom: 0.0 }); }
+        let (x, y) = ((pos - ox).round(), ((alt - PILHA_LADO) / 2.0 - oy).round());
+        // deslocamento visual (RenderTransform) não muda o tamanho de nada: a barra não precisa se redesenhar
+        if (dx - x).abs() > 0.5 { let _ = desloc.SetX(x); }
+        if (dy - y).abs() > 0.5 { let _ = desloc.SetY(y); }
         let centro = (pos + PILHA_LADO / 2.0) as f32;
         if (ic.centro - centro).abs() > 0.5 { ic.centro = centro; let _ = ic.props.InsertScalar(&h("c"), centro); }
     }

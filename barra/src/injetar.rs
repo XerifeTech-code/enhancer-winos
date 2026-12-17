@@ -31,9 +31,11 @@ fn foi_queda(h: usize) -> bool {
     if h == 0 { return false; }
     let h = h as *mut c_void;
     let mut codigo = 0u32;
-    let ok = unsafe { WaitForSingleObject(h, 3000) == 0 && GetExitCodeProcess(h, &mut codigo) != 0 };
+    // o relatório de erro do Windows segura o processo caído alguns segundos: espera bem mais
+    let ok = unsafe { WaitForSingleObject(h, 15000) == 0 && GetExitCodeProcess(h, &mut codigo) != 0 };
     unsafe { CloseHandle(h); }
-    ok && (codigo & 0xF000_0000) == 0xC000_0000
+    // só é "reinício normal" o fechamento limpo ou forçado (0, 1, -1); qualquer outra coisa (ou sem resposta) conta como queda
+    !(ok && matches!(codigo, 0 | 1 | 0xFFFF_FFFF))
 }
 windows_core::link!("windows.ui.xaml.dll" "system" fn InitializeXamlDiagnosticsEx(
     endpoint: PCWSTR, pid: u32, diag_dll: PCWSTR, tap_dll: PCWSTR, clsid: GUID, init: PCWSTR) -> HRESULT);
@@ -233,9 +235,9 @@ fn vigiar() {    // uma cópia só
             registrar(&raiz, &format!("barra {antigo} reiniciou ({})", if caiu { "queda" } else { "reinicio normal" }));
         }
         quedas.retain(|t| t.elapsed() < Duration::from_secs(600));
-        if quedas.len() >= 3 {
-            let _ = std::fs::write(&trava, "A barra de tarefas do Windows deu erro 3 vezes logo depois de receber o visual do Enhancer, então ele pausou o efeito da barra (o resto continua funcionando).\r\nUse \"Ligar de novo\" no painel para tentar outra vez.");
-            registrar(&raiz, "3 quedas seguidas: desligando");
+        if quedas.len() >= 2 {
+            let _ = std::fs::write(&trava, "A barra de tarefas do Windows deu erro 2 vezes logo depois de receber o visual do Enhancer, então ele pausou o efeito da barra (o resto continua funcionando).\r\nUse \"Ligar de novo\" no painel para tentar outra vez.");
+            registrar(&raiz, "2 quedas seguidas: pausando o efeito da barra");
             return;
         }
         std::thread::sleep(Duration::from_millis(2500)); // dá tempo da barra montar a interface
