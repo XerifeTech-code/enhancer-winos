@@ -326,7 +326,7 @@ while ($true) {
   try {
     $q = $linha | ConvertFrom-Json
     switch ($q.c) {
-      'janela_ativa' { $r = @{ nome = JanelaAtiva; cheia = ([EnhJan]::Ativa()[3] -eq '1') } }
+      'janela_ativa' { $r = @{ nome = JanelaAtiva; cheia = ([EnhJan]::Ativa()[3] -eq '1'); barra = [int]((Get-Process explorer -ErrorAction SilentlyContinue | Sort-Object StartTime | Select-Object -First 1).Id) } }
       'appbar' { $r = @{ rc = [EnhJan]::Reservar([long]$q.v.hwnd, [int]$q.v.x, [int]$q.v.y, [int]$q.v.largura, [int]$q.v.alto, [uint32]$q.v.msg) } }
       'appbar_tirar' { [EnhJan]::Tirar([long]$q.v); $r = @{ ok = $true } }
       'arquivos' { $r = @{ lista = @(ArquivosBusca ([string]$q.v)) } }

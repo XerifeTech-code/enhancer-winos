@@ -815,10 +815,11 @@ async function baixarEInstalar(progresso) {
 // ================= Barra de menu no topo (estilo macOS) =================
 const WM_TOPO = 0x8049;
 const TOPO_ALT = 26;
-let topo = null, telaCheia = false, vigiaTopo = null, nomeAtivo = '', reservadoEm = 0;
+let topo = null, telaCheia = false, vigiaTopo = null, nomeAtivo = '', reservadoEm = 0, barraPid = 0, topoCriadoEm = 0;
 const recurso = k => !!(lerConfig().recursos || {})[k];
 function criarTopo() {
   if (topo) return;
+  topoCriadoEm = Date.now();
   const d = screen.getPrimaryDisplay();
   topo = new BrowserWindow({
     x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: TOPO_ALT, minHeight: TOPO_ALT, maxHeight: TOPO_ALT, frame: false, show: false, skipTaskbar: true, resizable: false, movable: false,
@@ -851,12 +852,23 @@ async function conferirTopo() {
   try {
     const r = await pedir({ c: 'janela_ativa' });
     if (!topo || !r) return;
+    if (Date.now() - topoCriadoEm < 4000) return;   // barra recém-criada ainda abrindo
+    // a barra do Windows reiniciou (o assistente, as otimizações e o Windows fazem isso): a janela da barra de cima
+    // continua aparecendo, mas para de receber o mouse. Recriada, volta a clicar.
+    if (r.barra) {
+      if (barraPid && r.barra !== barraPid) { barraPid = r.barra; setTimeout(recriarTopo, 2500); return; }
+      barraPid = r.barra;
+    }
     const cheia = !!r.cheia && !/^Enhancer WinOS/.test(r.nome || '');
-    if (cheia !== telaCheia) { telaCheia = cheia; if (cheia) topo.hide(); else { topo.showInactive(); topo.setAlwaysOnTop(true); } }
-    if (!telaCheia && !topo.isVisible()) topo.showInactive();
+    // escondida e mostrada de novo, a janela transparente da barra deixa de receber o mouse (nada clicava):
+    // ao sair da tela cheia ela é criada de novo, já limpa
+    if (cheia !== telaCheia) { telaCheia = cheia; if (cheia) { topo.hide(); return; } recriarTopo(); return; }
+    if (!telaCheia && !topo.isVisible()) { recriarTopo(); return; }
     if (telaCheia) return;
     const d = screen.getPrimaryDisplay();
-    if (d.workArea.y <= d.bounds.y && Date.now() - reservadoEm > 5000) { reservadoEm = Date.now(); reservarTopo(); }
+    // a faixa sumiu = a barra do Windows reiniciou e esqueceu a reserva. A janela antiga deixa de receber o mouse
+    // depois disso (nada na barra de cima clicava), então a barra de cima é criada de novo.
+    if (d.workArea.y <= d.bounds.y && Date.now() - reservadoEm > 5000) { reservadoEm = Date.now(); recriarTopo(); return; }
     if (r.nome && r.nome !== nomeAtivo && !/^Enhancer WinOS - (Topo|Spotlight|Menu|Central|Notifica)/.test(r.nome)) { nomeAtivo = r.nome; topo?.webContents.send('topo:app', nomeAtivo); }
   } finally { conferindoTopo = false; }
 }
@@ -869,6 +881,15 @@ function reservarTopo() {
       if (topo && r && Array.isArray(r.rc)) topo.setBounds({ x: Math.round(r.rc[0] / f), y: Math.round(r.rc[1] / f), width: Math.round((r.rc[2] - r.rc[0]) / f), height: TOPO_ALT });
       setTimeout(() => { if (widgets) { widgets.setBounds(area()); mandarParaTras(widgets); } }, 400);
     });
+}
+function recriarTopo() {
+  if (!topo) return;
+  const velho = topo; topo = null; clearInterval(vigiaTopo); vigiaTopo = null;
+  try { pedir({ c: 'appbar_tirar', v: velho.getNativeWindowHandle().readBigUInt64LE(0).toString() }); } catch {}
+  velho.removeAllListeners('closed');
+  velho.destroy();
+  telaCheia = false; nomeAtivo = '';
+  setTimeout(criarTopo, 300);
 }
 function fecharTopo() {
   if (!topo) return;
