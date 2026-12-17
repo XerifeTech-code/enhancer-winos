@@ -239,7 +239,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
 async function estado() {
   const e = await enh.estado();
   const html = e.desligado
-    ? `<div class="aviso"><span style="font-size:20px">⚠</span><div style="flex:1"><b>O Enhancer se desligou para proteger o Windows</b><br><small style="color:var(--sub)">${e.desligado.replace(/</g,'&lt;')}</small></div><button class="botao primario" id="btReligar">Ligar de novo</button></div>`
+    ? `<div class="aviso"><span style="font-size:20px">⚠</span><div style="flex:1"><b>O efeito da barra de tarefas está pausado</b><br><small style="color:var(--sub)">${e.desligado.replace(/</g,'&lt;')}</small></div><button class="botao primario" id="btReligar">Ligar de novo</button></div>`
     : e.vigia ? `<div class="aviso ok"><span style="font-size:18px">✓</span><div>A barra está personalizada e as mudanças valem na hora.</div></div>` : '';
   $('#avisoEstado').innerHTML = html; $('#avisoEstado2').innerHTML = html;
   document.querySelectorAll('#btReligar').forEach(b => b.onclick = async () => { await enh.religar(); setTimeout(estado, 1500); });

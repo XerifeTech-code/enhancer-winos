@@ -1,5 +1,5 @@
 ﻿; Enhancer WinOS - instalador (Inno Setup)
-#define Versao "0.6.1"
+#define Versao "0.6.2"
 #define Raiz ".."
 #define Carimbo GetDateTimeString('yyyymmddhhnnss', '', '')
 

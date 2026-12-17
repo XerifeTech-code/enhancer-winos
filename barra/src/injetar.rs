@@ -234,7 +234,7 @@ fn vigiar() {    // uma cópia só
         }
         quedas.retain(|t| t.elapsed() < Duration::from_secs(600));
         if quedas.len() >= 3 {
-            let _ = std::fs::write(&trava, "A barra reiniciou 3 vezes logo depois de carregar o Enhancer. Ele foi desligado para proteger o Windows.\r\nApague este arquivo (ou use o painel) para ligar de novo.");
+            let _ = std::fs::write(&trava, "A barra de tarefas do Windows deu erro 3 vezes logo depois de receber o visual do Enhancer, então ele pausou o efeito da barra (o resto continua funcionando).\r\nUse \"Ligar de novo\" no painel para tentar outra vez.");
             registrar(&raiz, "3 quedas seguidas: desligando");
             return;
         }

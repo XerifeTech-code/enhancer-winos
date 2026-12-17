@@ -107,6 +107,16 @@ ipcMain.handle('estado', async () => {
   const vigia = await ps(['-Command', "if (Get-Process enhancer-barra -ErrorAction SilentlyContinue) { 'sim' } else { 'nao' }"]);
   return { desligado: fs.existsSync(TRAVA) ? fs.readFileSync(TRAVA, 'utf8') : null, vigia: vigia === 'sim' };
 });
+// A versão 0.6.0 desligava a barra por engano (contava os reinícios normais do assistente como erro).
+// Esse aviso antigo é apagado ao abrir o app e o vigia volta; o vigia novo só para em erro de verdade.
+function limparAvisoFalso() {
+  try {
+    if (fs.existsSync(TRAVA) && /reiniciou 3 vezes/.test(fs.readFileSync(TRAVA, 'utf8'))) {
+      fs.unlinkSync(TRAVA);
+      spawn(path.join(RAIZ, 'bin', 'enhancer-barra.exe'), ['--vigiar'], { detached: true, stdio: 'ignore' }).unref();
+    }
+  } catch {}
+}
 ipcMain.handle('religar', () => {
   try { fs.unlinkSync(TRAVA); } catch {}
   spawn(path.join(RAIZ, 'bin', 'enhancer-barra.exe'), ['--vigiar'], { detached: true, stdio: 'ignore' }).unref();
@@ -120,6 +130,7 @@ ipcMain.handle('restaurar', async () => {
 
 app.whenReady().then(() => {
   prepararConfig();
+  limparAvisoFalso();
   const modo = modoAssistente();
   if (modo === 'primeiro') abrirAssistente();          // primeira vez: nada muda até a pessoa clicar em Aplicar
   else {
@@ -773,13 +784,29 @@ async function baixarEInstalar(progresso) {
   } catch (err) { return { ok: false, erro: String(err.message || err) }; }
   // o instalador roda escondido depois que o app fecha; no fim ele mesmo abre o app de novo (com as Novidades)
   const script = path.join(os.tmpdir(), 'enhancer-atualizar.ps1');
-  fs.writeFileSync(script, [
+  const q = s => String(s).replace(/'/g, "''");
+  const logInst = path.join(os.tmpdir(), 'enhancer-atualizar-instalador.log');
+  fs.writeFileSync(script, '\ufeff' + [
+    `$log = '${q(path.join(os.tmpdir(), 'enhancer-atualizar.log'))}'`,
+    `function Anotar($t) { Add-Content $log ((Get-Date -Format 'dd/MM HH:mm:ss') + ' ' + $t) }`,
+    `Anotar 'atualizacao ${VERSAO} -> ${q(novaVersao?.versao || '?')}: esperando o app fechar'`,
     `$p = ${process.pid}`,
     'for ($i = 0; $i -lt 60 -and (Get-Process -Id $p -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }',
-    `$pi = New-Object Diagnostics.ProcessStartInfo '${destino.replace(/'/g, "''")}', '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'`,
-    '[Diagnostics.Process]::Start($pi).WaitForExit()',
+    `$pi = New-Object Diagnostics.ProcessStartInfo '${q(destino)}', '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="${q(logInst)}"'`,
+    '$r = [Diagnostics.Process]::Start($pi); $r.WaitForExit(); Anotar ("instalador terminou: codigo " + $r.ExitCode)',
+    // se a instalação falhar, o app volta a abrir (a versão antiga continua funcionando)
+    `if ($r.ExitCode -ne 0) { Start-Process '${q(process.execPath)}' -ArgumentList '"${q(__dirname)}"' }`,
   ].join('\r\n'));
-  spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', script], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  // O Windows (WMI) cria o processo da atualização: assim ele não fecha junto com o app.
+  // (Lançado como filho do app, ele morria ao fechar o app; "destacado", o PowerShell nem chegava a rodar.)
+  const linha = `powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${script}"`;
+  const criado = await new Promise(res => {
+    const c = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
+      `$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = '${q(linha)}' }; exit [int]$r.ReturnValue`],
+      { stdio: 'ignore', windowsHide: true });
+    c.on('exit', code => res(code === 0)); c.on('error', () => res(false));
+  });
+  if (!criado) return { ok: false, erro: 'Não deu para iniciar a instalação. Baixe o instalador no site e abra por cima: suas configurações continuam.' };
   if (topo) await pedir({ c: 'appbar_tirar', v: topo.getNativeWindowHandle().readBigUInt64LE(0).toString() });
   setTimeout(() => app.exit(0), 400);
   return { ok: true };
