@@ -6,6 +6,10 @@ $raiz = $PSScriptRoot
 $bin = Join-Path $raiz 'bin'
 # o módulo desta instalação vira o mais novo (o vigia carrega sempre o mais novo)
 if ($Atual) { $d = Join-Path $bin $Atual; if (Test-Path $d) { (Get-Item $d).LastWriteTime = Get-Date } }
+# 0.6.1: a versão 0.6.0 desligava o Dock por engano quando o assistente reiniciava a barra algumas vezes seguidas.
+# Esse aviso falso (o de "reiniciou 3 vezes") é apagado para o Dock voltar; o vigia novo só conta quedas de verdade.
+$trava = Join-Path $raiz 'config\desligado-por-seguranca.txt'
+if ((Test-Path $trava) -and ((Get-Content $trava -Raw) -match 'reiniciou 3 vezes')) { Remove-Item $trava -Force }
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $barraLigada = (Get-ItemProperty $run).EnhancerWinOS
 if ($barraLigada -and -not (Test-Path (Join-Path $raiz 'config\desligado-por-seguranca.txt'))) {

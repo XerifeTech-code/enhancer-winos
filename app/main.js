@@ -733,6 +733,14 @@ async function verificarAtualizacao() {
     const j = await (await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { 'User-Agent': 'Enhancer-WinOS', Accept: 'application/vnd.github+json' } })).json();
     const v = String(j.tag_name || '').replace(/^v/, '');
     novaVersao = v && maior(v, VERSAO) ? { versao: v, notas: String(j.body || '').slice(0, 4000), data: j.published_at } : null;
+    // correção (mesma 0.x, só muda o último número): instala sozinha, sem perguntar; as escolhas da pessoa continuam
+    const correcao = novaVersao && v.split('.').slice(0, 2).join('.') === VERSAO.split('.').slice(0, 2).join('.');
+    const hoje = new Date().toISOString().slice(0, 10);
+    if (correcao && !telaCheia && lerConfig().auto_tentou !== v + '@' + hoje) {
+      salvarConfigSo({ auto_tentou: v + '@' + hoje });
+      const r = await baixarEInstalar(null);
+      if (r.ok) return { atual: VERSAO, nova: novaVersao, instalando: true };
+    }
     if (novaVersao && lerConfig().avisou_versao !== v) {
       salvarConfigSo({ avisou_versao: v });
       const { Notification } = require('electron');
@@ -747,7 +755,8 @@ async function verificarAtualizacao() {
   return { atual: VERSAO, nova: novaVersao };
 }
 ipcMain.handle('atualizacao:verificar', () => verificarAtualizacao());
-ipcMain.handle('atualizacao:instalar', async e => {
+ipcMain.handle('atualizacao:instalar', e => baixarEInstalar(p => { if (!e.sender.isDestroyed()) e.sender.send('atualizacao:progresso', p); }));
+async function baixarEInstalar(progresso) {
   const destino = path.join(os.tmpdir(), 'Enhancer-WinOS-Atualizacao.exe');
   try {
     const r = await net.fetch(URL_INSTALADOR);
@@ -757,7 +766,7 @@ ipcMain.handle('atualizacao:instalar', async e => {
     for (;;) {
       const { done, value } = await leitor.read(); if (done) break;
       arq.write(Buffer.from(value)); lido += value.length;
-      if (total) e.sender.send('atualizacao:progresso', Math.round(lido / total * 100));
+      if (total && progresso) progresso(Math.round(lido / total * 100));
     }
     await new Promise(res => arq.end(res));
     if (total && lido < total) return { ok: false, erro: 'O download foi interrompido' };
@@ -774,7 +783,7 @@ ipcMain.handle('atualizacao:instalar', async e => {
   if (topo) await pedir({ c: 'appbar_tirar', v: topo.getNativeWindowHandle().readBigUInt64LE(0).toString() });
   setTimeout(() => app.exit(0), 400);
   return { ok: true };
-});
+}
 
 // ================= Barra de menu no topo (estilo macOS) =================
 const WM_TOPO = 0x8049;

@@ -15,6 +15,26 @@ windows_core::link!("user32.dll" "system" fn FindWindowW(c: PCWSTR, t: PCWSTR) -
 windows_core::link!("user32.dll" "system" fn GetWindowThreadProcessId(h: *mut c_void, pid: *mut u32) -> u32);
 windows_core::link!("kernel32.dll" "system" fn CreateMutexW(a: *const c_void, dono: i32, nome: PCWSTR) -> *mut c_void);
 windows_core::link!("kernel32.dll" "system" fn GetLastError() -> u32);
+windows_core::link!("kernel32.dll" "system" fn OpenProcess(acesso: u32, herdar: i32, pid: u32) -> *mut c_void);
+windows_core::link!("kernel32.dll" "system" fn GetExitCodeProcess(h: *mut c_void, codigo: *mut u32) -> i32);
+windows_core::link!("kernel32.dll" "system" fn WaitForSingleObject(h: *mut c_void, ms: u32) -> u32);
+windows_core::link!("kernel32.dll" "system" fn CloseHandle(h: *mut c_void) -> i32);
+
+/// Fica com um "atalho" para o processo da barra, para saber depois COMO ele terminou.
+fn abrir_processo(pid: u32) -> usize {
+    // SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION
+    unsafe { OpenProcess(0x0010_0000 | 0x1000, 0, pid) as usize }
+}
+/// Queda de verdade = o Windows encerrou o Explorer por erro (código 0xC0000005, 0xC0000409...).
+/// Reinícios de propósito (assistente, tema, otimizações, Gerenciador de Tarefas) saem com 0, 1 ou 0xFFFFFFFF e não contam.
+fn foi_queda(h: usize) -> bool {
+    if h == 0 { return false; }
+    let h = h as *mut c_void;
+    let mut codigo = 0u32;
+    let ok = unsafe { WaitForSingleObject(h, 3000) == 0 && GetExitCodeProcess(h, &mut codigo) != 0 };
+    unsafe { CloseHandle(h); }
+    ok && (codigo & 0xF000_0000) == 0xC000_0000
+}
 windows_core::link!("windows.ui.xaml.dll" "system" fn InitializeXamlDiagnosticsEx(
     endpoint: PCWSTR, pid: u32, diag_dll: PCWSTR, tap_dll: PCWSTR, clsid: GUID, init: PCWSTR) -> HRESULT);
 
@@ -192,7 +212,7 @@ fn vigiar() {    // uma cópia só
     let pasta = exe.parent().map(Path::to_path_buf).unwrap_or_default();
     let raiz = pasta.parent().map(Path::to_path_buf).unwrap_or_default();
     let trava = raiz.join("config").join("desligado-por-seguranca.txt");
-    let mut injetado: Option<(u32, Instant)> = None;
+    let mut injetado: Option<(u32, Instant, usize)> = None;
     let mut quedas: Vec<Instant> = vec![];
     let mut sem_pecas = 0u32;
     registrar(&raiz, "vigia iniciado");
@@ -205,10 +225,12 @@ fn vigiar() {    // uma cópia só
         ler_central_ligada(&raiz);
         if trava.exists() { registrar(&raiz, "desligado por seguranca; saindo"); return; }
         let Some(pid) = pid_barra() else { continue };
-        if injetado.map(|(p, _)| p) == Some(pid) { continue; }
-        // a barra reiniciou: se foi logo depois de carregarmos, conta como queda
-        if let Some((_, quando)) = injetado {
-            if quando.elapsed() < Duration::from_secs(90) { quedas.push(Instant::now()); }
+        if injetado.map(|(p, _, _)| p) == Some(pid) { continue; }
+        // a barra reiniciou: só conta como queda se o Explorer CAIU (erro) logo depois de carregarmos
+        if let Some((antigo, quando, h)) = injetado.take() {
+            let caiu = foi_queda(h);
+            if caiu && quando.elapsed() < Duration::from_secs(90) { quedas.push(Instant::now()); }
+            registrar(&raiz, &format!("barra {antigo} reiniciou ({})", if caiu { "queda" } else { "reinicio normal" }));
         }
         quedas.retain(|t| t.elapsed() < Duration::from_secs(600));
         if quedas.len() >= 3 {
@@ -221,7 +243,7 @@ fn vigiar() {    // uma cópia só
         let _ = std::fs::remove_file(std::env::temp_dir().join("enhancer-barra.estado"));
         let r = injetar(pid, &dll);
         registrar(&raiz, &format!("carregado no explorer {pid}: 0x{:08X}", r.0));
-        injetado = Some((pid, Instant::now()));
+        injetado = Some((pid, Instant::now(), abrir_processo(pid)));
         if r.is_err() { continue; }
         // confere se o módulo achou as peças da barra (se o Windows mudou a barra, não acha)
         let t = Instant::now();
