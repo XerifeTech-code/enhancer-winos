@@ -35,13 +35,23 @@
 </div>
 <script>
 const $ = s => document.querySelector(s);
-$('#logo').onclick = () => enh.topoAcao('menu');
-$('#spot').onclick = () => enh.topoAcao('spotlight');
-$('#central').onclick = () => enh.topoAcao('central');
-$('#hora').onclick = () => enh.topoAcao('notif');
-$('#app').onclick = () => enh.topoAcao('painel');
+// O clique chega por dois caminhos: o normal da página e o do vigia do Dock (que vê o mouse do Windows direto,
+// mesmo quando esta janela para de receber o mouse). Um mesmo clique nos dois caminhos vale uma vez só.
+let ultimo = { a: '', t: 0 };
+const fazer = (a, f) => () => { const t = Date.now(); if (ultimo.a === a && t - ultimo.t < 700) return; ultimo = { a, t }; f(); };
+$('#logo').onclick = fazer('menu', () => enh.topoAcao('menu'));
+$('#spot').onclick = fazer('spotlight', () => enh.topoAcao('spotlight'));
+$('#central').onclick = fazer('central', () => enh.topoAcao('central'));
+$('#hora').onclick = fazer('notif', () => enh.topoAcao('notif'));
+$('#app').onclick = fazer('painel', () => enh.topoAcao('painel'));
 // os "menus" do Mac viram atalhos de teclado comuns do Windows para o app aberto
-document.querySelectorAll('.menus .b').forEach(b => b.onclick = () => enh.centralCmd({ c: 'teclas', v: { arquivo: [0x79], janela: [0x5B, 0x09], ajuda: [0x70] }[b.dataset.a] || [] }));
+document.querySelectorAll('.menus .b').forEach(b => b.onclick = fazer(b.dataset.a, () => enh.centralCmd({ c: 'teclas', v: { arquivo: [0x79], janela: [0x5B, 0x09], ajuda: [0x70] }[b.dataset.a] || [] })));
+window.__clicar = (x, y) => {
+  const el = [...document.querySelectorAll('.b')].find(b => { const r = b.getBoundingClientRect(); return r.width && x >= r.left - 2 && x <= r.right + 2 && y >= r.top - 4 && y <= r.bottom + 4; });
+  if (Date.now() - ultimo.t < 1000) return 'ok';      // a página já recebeu este clique
+  if (el) el.click();
+  return 'surda';
+};
 enh.aoApp(n => { $('#app').textContent = n; });
 function relogio() {
   const d = new Date();

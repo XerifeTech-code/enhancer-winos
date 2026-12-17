@@ -182,10 +182,49 @@ extern "system" fn gancho_teclado(codigo: i32, w: usize, l: isize) -> isize {
     unsafe { CallNextHookEx(std::ptr::null_mut(), codigo, w, l) }
 }
 
+// ---------- clique na barra de cima do Enhancer ----------
+// A barra de cima é uma janela transparente do app; às vezes ela para de receber o mouse do Windows.
+// O vigia vê o clique direto e avisa o app, que aperta o botão que está ali (o app ignora clique repetido).
+#[repr(C)]
+struct Mouse { x: i32, y: i32, dados: u32, flags: u32, tempo: u32, extra: usize }
+#[repr(C)]
+#[derive(Default)]
+struct Ret { l: i32, t: i32, r: i32, b: i32 }
+windows_core::link!("user32.dll" "system" fn GetWindowRect(h: *mut c_void, r: *mut Ret) -> i32);
+windows_core::link!("user32.dll" "system" fn GetDpiForWindow(h: *mut c_void) -> u32);
+windows_core::link!("user32.dll" "system" fn IsWindowVisible(h: *mut c_void) -> i32);
+windows_core::link!("user32.dll" "system" fn SetProcessDpiAwarenessContext(c: isize) -> i32);
+#[repr(C)]
+struct Ponto { x: i32, y: i32 }
+windows_core::link!("user32.dll" "system" fn WindowFromPoint(p: Ponto) -> *mut c_void);
+windows_core::link!("user32.dll" "system" fn GetAncestor(h: *mut c_void, f: u32) -> *mut c_void);
+const WM_TOPO: u32 = 0x8049;
+
+extern "system" fn gancho_mouse(codigo: i32, w: usize, l: isize) -> isize {
+    if codigo == 0 && w == 0x202 {   // WM_LBUTTONUP
+        let m = unsafe { &*(l as *const Mouse) };
+        let t = HSTRING::from("Enhancer WinOS - Topo");
+        let j = unsafe { FindWindowW(PCWSTR::null(), PCWSTR(t.as_ptr())) };
+        if !j.is_null() && unsafe { IsWindowVisible(j) } != 0 {
+            let mut r = Ret::default();
+            let dpi = unsafe { GetDpiForWindow(j) }.max(96);
+            let alto = (26 * dpi / 96) as i32;
+            if unsafe { GetWindowRect(j, &mut r) } != 0 && m.x >= r.l && m.x < r.r && m.y >= r.t && m.y < r.t + alto
+                && unsafe { GetAncestor(WindowFromPoint(Ponto { x: m.x, y: m.y }), 2) } == j {
+                let (cx, cy) = ((m.x - r.l) as u32 & 0xFFFF, (m.y - r.t) as u32 & 0xFFFF);
+                unsafe { PostMessageW(j, WM_TOPO, 3, (cx | (cy << 16)) as isize); }
+            }
+        }
+    }
+    unsafe { CallNextHookEx(std::ptr::null_mut(), codigo, w, l) }
+}
+
 fn iniciar_gancho() {
     std::thread::spawn(|| unsafe {
+        SetProcessDpiAwarenessContext(-4); // coordenadas reais de tela (mesmas do gancho de mouse)
         let h = SetWindowsHookExW(13, gancho_teclado, GetModuleHandleW(PCWSTR::null()), 0); // WH_KEYBOARD_LL
         if h.is_null() { return; }
+        SetWindowsHookExW(14, gancho_mouse, GetModuleHandleW(PCWSTR::null()), 0); // WH_MOUSE_LL
         let mut m: Msg = std::mem::zeroed();
         while GetMessageW(&mut m, std::ptr::null_mut(), 0, 0) > 0 {}
     });

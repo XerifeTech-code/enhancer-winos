@@ -295,7 +295,9 @@ function pedir(q) {
 function posCentral(h) {
   const { workArea } = screen.getPrimaryDisplay();
   const alt = Math.min(h || 470, workArea.height - 24);
-  return { x: workArea.x + workArea.width - CENTRAL_W - 12, y: workArea.y + workArea.height - alt - 12, width: CENTRAL_W, height: alt };
+  // com a barra de cima ligada, a central fica pendurada logo abaixo dela (como no Mac); sem ela, perto da barra de tarefas
+  const emCima = topo && !topo.isDestroyed() && topo.isVisible();
+  return { x: workArea.x + workArea.width - CENTRAL_W - (emCima ? 8 : 12), y: emCima ? workArea.y + 6 : workArea.y + workArea.height - alt - 12, width: CENTRAL_W, height: alt };
 }
 
 function criarCentral() {
@@ -841,6 +843,19 @@ function criarTopo() {
     // o aviso do Windows também chega quando a área de trabalho ganha o foco: quem decide é a conferência abaixo
     if (cod === 2) conferirTopo();
     else if (cod === 1) reservarTopo();
+    else if (cod === 3 && topo) {
+      // clique visto pelo vigia do Dock (coordenadas da janela, em pixels de tela): aperta o botão que está ali
+      const v = l.readUInt32LE(0), f = screen.getDisplayMatching(topo.getBounds()).scaleFactor || 1;
+      const x = Math.round((v & 0xFFFF) / f), y = Math.round(((v >>> 16) & 0xFFFF) / f);
+      // espera a página: se ela mesma recebeu o clique, nada a fazer; se não recebeu, a barra ficou surda:
+      // o botão é apertado daqui e a janela é refeita logo depois
+      setTimeout(() => {
+        if (!topo || topo.isDestroyed()) return;
+        topo.webContents.executeJavaScript('window.__clicar ? window.__clicar(' + x + ',' + y + ') : ""').then(r => {
+          if (r === 'surda' && Date.now() - topoCriadoEm > 3000) setTimeout(recriarTopo, 1200);
+        }).catch(() => {});
+      }, 300);
+    }
   });
   topo.on('closed', () => { topo = null; clearInterval(vigiaTopo); });
   vigiaTopo = setInterval(conferirTopo, 900);
