@@ -1,4 +1,4 @@
-﻿// Enhancer WinOS - catálogo compartilhado (assistente e painel): temas, recursos e programas
+// Enhancer WinOS - catálogo compartilhado (assistente e painel): temas, recursos e programas
 (function (g) {
   // Cada tema muda de uma vez: plano de fundo, vidro do Dock, widgets, menu e central
   const TEMAS = [
@@ -32,7 +32,6 @@
     { id: 'topo', ic: '&#xE8A1;', nome: 'Barra de menu no topo', desc: 'Faixa fina no alto com o app aberto, relógio, Wi‑Fi e bateria, como no Mac.', padrao: true, desde: '0.6' },
     { id: 'spotlight', ic: '&#xE721;', nome: 'Spotlight (Alt + Espaço)', desc: 'Busca no meio da tela: apps, arquivos, contas e conversões.', padrao: true, desde: '0.6' },
     { id: 'cantos', ic: '&#xE740;', nome: 'Cantos ativos', desc: 'Encoste o mouse no canto: alto esquerdo mostra as janelas, baixo esquerdo a área de trabalho.', padrao: false, desde: '0.6' },
-    { id: 'pilhas', ic: '&#xE896;', nome: 'Downloads e Lixeira no Dock', desc: 'A pasta Downloads abre em leque e a lixeira fica no fim do Dock.', padrao: true, desde: '0.6' },
     { id: 'bloqueio', ic: '&#xE72E;', nome: 'Tela de bloqueio com o tema', desc: 'Usa o mesmo plano de fundo na tela de bloqueio.', padrao: true, desde: '0.6' },
     { id: 'iniciar', ic: '&#xE7E8;', nome: 'Iniciar junto com o Windows', desc: 'O visual volta sozinho toda vez que você liga o PC.', padrao: true, desde: '0.2' },
   ];

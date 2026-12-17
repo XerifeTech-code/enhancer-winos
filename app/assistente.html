@@ -284,7 +284,7 @@ function mock(t, rec) {
     ${ligado('widgets') ? `<div class="m-wid ${t.widgets}"><div class="w-hora"><b>${hora()}</b><small>${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</small></div>
       <div>☀ <b>28°</b> Ensolarado<div class="barras"><i style="height:40%"></i><i style="height:65%"></i><i style="height:90%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:35%"></i></div></div>
       <div>Dólar <b>R$ 5,42</b><br><small>Euro R$ 6,31 · Bitcoin</small></div></div>` : ''}
-    ${ligado('dock') ? `<div class="m-dock" style="background:${cor}">${ICONES_DOCK.map(([c, g], i) => `<span class="${i === 2 ? 'g' : ''}" style="background:linear-gradient(160deg, ${c}, ${c}aa)"><i class="ic">${g}</i></span>`).join('')}${ligado('pilhas') ? `<span class="sep"></span><span style="background:linear-gradient(160deg,#38bdf8,#0369a1)"><i class="ic">&#xE896;</i></span><span style="background:linear-gradient(160deg,#94a3b8,#475569)"><i class="ic">&#xE74D;</i></span>` : ''}</div>`
+    ${ligado('dock') ? `<div class="m-dock" style="background:${cor}">${ICONES_DOCK.map(([c, g], i) => `<span class="${i === 2 ? 'g' : ''}" style="background:linear-gradient(160deg, ${c}, ${c}aa)"><i class="ic">${g}</i></span>`).join('')}</div>`
       : `<div class="m-barra">${ICONES_DOCK.map(([c]) => `<span style="background:${c}"></span>`).join('')}</div>`}
   </div>`;
 }

@@ -360,8 +360,7 @@ fn atualizar_layout(e: &mut Estado) {
     posicionar_capa(e.capa_central.as_ref(), e.botao_central.as_ref());
     if e.capa_notif.is_none() { e.capa_notif = criar_capa(e.botao_notif.clone(), "Enhancer WinOS - Notificações", WM_ENHANCER_NOTIF, 0x4E); }
     posicionar_capa(e.capa_notif.as_ref(), e.botao_notif.as_ref());
-    if cfg().pilhas { criar_pilhas(e); }
-    posicionar_pilhas(e, &botoes);
+    // 0.6.5: Downloads e Lixeira saíram do Dock (com a lupa, andavam pela barra); o Dock fica só com os apps
 }
 
 // ---------- pílula com o vidro da própria barra do Windows ----------
@@ -437,8 +436,7 @@ fn posicionar_pilula(e: &Estado, botoes: &[(UIElement, f64, f64)]) {
     let Ok(o) = t.TransformPoint(Point { X: 0.0, Y: 0.0 }) else { return };
     let esq = botoes.first().unwrap().1 + o.X as f64;
     let ult = botoes.last().unwrap();
-    let extra = if cfg().pilhas && !e.pilhas.is_empty() { PILHA_GAP + PILHA_PASSO + PILHA_LADO } else { 0.0 };
-    let dir = ult.1 + ult.2 + o.X as f64 + extra;
+    let dir = ult.1 + ult.2 + o.X as f64;
     let margem = fe.Margin().map(|m| m.Left).unwrap_or(0.0);
     let pad = 6.0;
     let x = (margem + esq - pad).round();

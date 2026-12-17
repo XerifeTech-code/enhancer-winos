@@ -523,7 +523,7 @@ function recursosAtuais() {
   if (!b) return null;
   return {
     dock: !fs.existsSync(TRAVA), menu: b.menu_iniciar !== false, central: b.central !== false, widgets: c.widgets !== false,
-    tema_escuro: true, iniciar: true, pilhas: b.pilhas === true,
+    tema_escuro: true, iniciar: true, pilhas: false,
     topo: !!r.topo, spotlight: !!r.spotlight, cantos: !!r.cantos, bloqueio: !!r.bloqueio,
   };
 }
@@ -669,7 +669,7 @@ ipcMain.handle('assistente:aplicar', async (e, p) => {
   ['topo', 'spotlight', 'cantos', 'bloqueio'].forEach(k => { if (k in r) recs[k] = !!r[k]; });
   const b = lerJson(CONFIG_BARRA, null);
   if (b) {
-    if ('pilhas' in r) b.pilhas = !!r.pilhas;
+    b.pilhas = false;   // 0.6.5: Downloads e Lixeira saíram do Dock
     if (!primeiro) { if ('menu' in r) b.menu_iniciar = !!r.menu; if ('central' in r) b.central = !!r.central; }
     fs.writeFileSync(CONFIG_BARRA, JSON.stringify(b, null, 2));
   }
@@ -1035,13 +1035,14 @@ function aplicarRecursos() {
   ligarAtalhoSpotlight(recurso('spotlight'));
   ligarCantos(recurso('cantos'));
   const b = lerJson(CONFIG_BARRA, {});
-  if (b.pilhas && !pilha) criarPilha(); else if (!b.pilhas && pilha) { pilha.destroy(); pilha = null; }
+  // 0.6.5: os blocos de Downloads e Lixeira saíram do Dock (andavam pela tela com a lupa); quem tinha ligado fica sem eles
+  if (b.pilhas) { b.pilhas = false; try { fs.writeFileSync(CONFIG_BARRA, JSON.stringify(b, null, 2)); } catch {} }
+  if (pilha) { pilha.destroy(); pilha = null; }
 }
 ipcMain.handle('recursos:salvar', (_e, m) => {
   const c = lerConfig(); const recs = { ...(c.recursos || {}) };
   for (const k of ['topo', 'spotlight', 'cantos', 'bloqueio']) if (k in m) recs[k] = !!m[k];
   salvarApp({ recursos: recs, ...(m.cantos_acoes ? { cantos_acoes: m.cantos_acoes } : {}) });
-  if ('pilhas' in m) { const b = lerJson(CONFIG_BARRA, null); if (b) { b.pilhas = !!m.pilhas; fs.writeFileSync(CONFIG_BARRA, JSON.stringify(b, null, 2)); } }
   aplicarRecursos();
   return recs;
 });
