@@ -68,6 +68,124 @@ public static class EnhSom {
 }
 '@
 
+# ---- barra no topo (appbar), app em primeiro plano e brilho de monitor externo (DDC/CI) ----
+Add-Type -TypeDefinition @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class EnhJan {
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int l, t, r, b; }
+  [StructLayout(LayoutKind.Sequential)] public struct APPBARDATA { public int cbSize; public IntPtr hWnd; public uint msg; public uint edge; public RECT rc; public IntPtr lParam; }
+  [DllImport("shell32.dll")] static extern IntPtr SHAppBarMessage(uint m, ref APPBARDATA d);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern bool MoveWindow(IntPtr h, int x, int y, int w, int a, bool r);
+  public static int[] Reservar(long hwnd, int x, int y, int largura, int alto, uint msg) {
+    var d = new APPBARDATA(); d.cbSize = Marshal.SizeOf(d); d.hWnd = (IntPtr)hwnd; d.msg = msg;
+    SHAppBarMessage(0, ref d);                                  // ABM_NEW
+    d.edge = 1; d.rc.l = x; d.rc.t = y; d.rc.r = x + largura; d.rc.b = y + alto;
+    SHAppBarMessage(2, ref d);                                  // ABM_QUERYPOS
+    d.rc.b = d.rc.t + alto;
+    SHAppBarMessage(3, ref d);                                  // ABM_SETPOS
+    // quem posiciona a janela é o próprio app (setBounds), para o Electron não perder o tamanho da página
+    return new[] { d.rc.l, d.rc.t, d.rc.r, d.rc.b };
+  }
+  public static void Tirar(long hwnd) { var d = new APPBARDATA(); d.cbSize = Marshal.SizeOf(d); d.hWnd = (IntPtr)hwnd; SHAppBarMessage(1, ref d); }
+  public static string[] Ativa() {
+    IntPtr h = GetForegroundWindow(); uint pid; GetWindowThreadProcessId(h, out pid);
+    var t = new StringBuilder(300); GetWindowText(h, t, 300); var c = new StringBuilder(120); GetClassName(h, c, 120);
+    // tela cheia de verdade: a janela da frente cobre o monitor inteiro e não é a área de trabalho
+    string cheia = "0"; RECT r; string cl = c.ToString();
+    if (h != IntPtr.Zero && cl != "Progman" && cl != "WorkerW" && cl != "Shell_TrayWnd" && GetWindowRect(h, out r)) {
+      var mi = new MONINFO(); mi.cb = Marshal.SizeOf(typeof(MONINFO));
+      if (GetMonitorInfo(MonitorFromWindow(h, 2), ref mi) && r.l <= mi.m.l && r.t <= mi.m.t && r.r >= mi.m.r && r.b >= mi.m.b) cheia = "1";
+    }
+    return new[] { pid.ToString(), t.ToString(), cl, cheia };
+  }
+  [StructLayout(LayoutKind.Sequential)] struct MONINFO { public int cb; public RECT m; public RECT w; public uint f; }
+  [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
+  [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref MONINFO i);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct PHYS { public IntPtr h; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string d; }
+  delegate bool MonEnum(IntPtr hm, IntPtr dc, ref RECT r, IntPtr p);
+  [DllImport("user32.dll")] static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonEnum f, IntPtr p);
+  [DllImport("dxva2.dll")] static extern bool GetNumberOfPhysicalMonitorsFromHMONITOR(IntPtr hm, out uint n);
+  [DllImport("dxva2.dll")] static extern bool GetPhysicalMonitorsFromHMONITOR(IntPtr hm, uint n, [Out] PHYS[] a);
+  [DllImport("dxva2.dll")] static extern bool GetMonitorBrightness(IntPtr h, out uint min, out uint atual, out uint max);
+  [DllImport("dxva2.dll")] static extern bool SetMonitorBrightness(IntPtr h, uint v);
+  [DllImport("dxva2.dll")] static extern bool DestroyPhysicalMonitors(uint n, PHYS[] a);
+  static System.Collections.Generic.List<PHYS> Fisicos() {
+    var l = new System.Collections.Generic.List<PHYS>();
+    EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr hm, IntPtr dc, ref RECT r, IntPtr p) => {
+      uint n; if (GetNumberOfPhysicalMonitorsFromHMONITOR(hm, out n) && n > 0) { var a = new PHYS[n]; if (GetPhysicalMonitorsFromHMONITOR(hm, n, a)) l.AddRange(a); }
+      return true; }, IntPtr.Zero);
+    return l;
+  }
+  // -1 = nenhum monitor aceita controle de brilho pelo cabo
+  public static int BrilhoExterno(int novo) {
+    int lido = -1;
+    foreach (var m in Fisicos()) {
+      uint mi, at, ma;
+      if (GetMonitorBrightness(m.h, out mi, out at, out ma) && ma > mi) {
+        if (novo >= 0) { SetMonitorBrightness(m.h, (uint)(mi + (ma - mi) * novo / 100)); lido = novo; }
+        else if (lido < 0) lido = (int)Math.Round((at - mi) * 100.0 / (ma - mi));
+      }
+    }
+    return lido;
+  }
+}
+'@
+function JanelaAtiva {
+  $a = [EnhJan]::Ativa(); $classe = $a[2]
+  if ($classe -in 'Progman', 'WorkerW', 'Shell_TrayWnd', 'Shell_SecondaryTrayWnd') { return 'Área de trabalho' }
+  $p = Get-Process -Id ([int]$a[0]) -ErrorAction SilentlyContinue
+  if (-not $p) { return $a[1] }
+  if ($p.ProcessName -eq 'ApplicationFrameHost') { return ($a[1] -split ' [-–—] ')[-1] }
+  if ($p.ProcessName -eq 'explorer') { return 'Explorador de Arquivos' }
+  if ($p.ProcessName -eq 'electron' -and $a[1] -like 'Enhancer WinOS*') { return 'Enhancer WinOS' }
+  $d = try { $p.MainModule.FileVersionInfo.FileDescription } catch { '' }
+  if ($d) { $d } elseif ($p.Description) { $p.Description } else { $p.ProcessName }
+}
+function ArquivosBusca($texto) {
+  $t = ($texto -replace "['%_\[\]]", ' ').Trim(); if ($t.Length -lt 2) { return @() }
+  $c = New-Object -ComObject ADODB.Connection; $rs = New-Object -ComObject ADODB.Recordset
+  try {
+    $c.Open("Provider=Search.CollatorDSO;Extended Properties='Application=Windows';")
+    $q = "SELECT TOP 12 System.ItemNameDisplay, System.ItemPathDisplay, System.ItemType FROM SYSTEMINDEX WHERE System.ItemNameDisplay LIKE '%$t%' AND SCOPE='file:$($env:USERPROFILE -replace '\\','/')' ORDER BY System.DateModified DESC"
+    $rs.Open($q, $c); $l = @()
+    while (-not $rs.EOF) { $l += @{ nome = [string]$rs.Fields.Item(0).Value; caminho = [string]$rs.Fields.Item(1).Value; tipo = [string]$rs.Fields.Item(2).Value }; $rs.MoveNext() }
+    $rs.Close(); $c.Close(); return $l
+  } catch { return (ArquivosPasta $t) }
+}
+function ArquivosPasta($t) {
+  # sem o índice do Windows (serviço de pesquisa desligado): procura nas pastas do usuário por até 1,2 s
+  $fim = (Get-Date).AddMilliseconds(1200); $l = @(); $fila = New-Object System.Collections.Queue
+  foreach ($p in 'Desktop', 'Documents', 'Downloads', 'Pictures', 'Videos', 'Music') { $d = Join-Path $env:USERPROFILE $p; if (Test-Path $d) { $fila.Enqueue(@($d, 0)) } }
+  while ($fila.Count -and $l.Count -lt 12 -and (Get-Date) -lt $fim) {
+    $x = $fila.Dequeue(); $d = $x[0]
+    try { foreach ($a in [IO.Directory]::EnumerateFileSystemEntries($d)) {
+      $n = [IO.Path]::GetFileName($a)
+      if ($n -like "*$t*") { $l += @{ nome = $n; caminho = $a; tipo = $(if ([IO.Directory]::Exists($a)) { 'Pasta' } else { [IO.Path]::GetExtension($a) }) }; if ($l.Count -ge 12) { break } }
+      if ($x[1] -lt 4 -and $n[0] -ne '.' -and $n -ne 'node_modules' -and [IO.Directory]::Exists($a)) { $fila.Enqueue(@($a, $x[1] + 1)) }
+    } } catch {}
+  }
+  $l
+}
+function DispositivosBT {
+  # aparelhos Bluetooth conectados e a bateria que o Windows informa (fones, controles, mouses)
+  $l = @()
+  foreach ($d in Get-PnpDevice -Status OK -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'BTHENUM\DEV_*' -or $_.InstanceId -like 'BTHLE\DEV_*' }) {
+    $b = (Get-PnpDeviceProperty -InstanceId $d.InstanceId -KeyName '{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2' -ErrorAction SilentlyContinue).Data
+    $con = (Get-PnpDeviceProperty -InstanceId $d.InstanceId -KeyName '{83DA6326-97A6-4088-9453-A1923F573B29} 15' -ErrorAction SilentlyContinue).Data
+    if ($con -eq $false) { continue }
+    if ($l.nome -contains $d.FriendlyName) { continue }
+    $l += @{ nome = $d.FriendlyName; bateria = $(if ($b -ne $null) { [int]$b } else { $null }) }
+  }
+  $l
+}
+
 # ---- WinRT (rádios e mídia) ----
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
@@ -164,11 +282,17 @@ $ALTO = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
 $EQUILIBRADO = '381b4222-f694-41f0-9685-ff5bb260df2e'
 $script:brilhoOk = $null
 
+$script:ddc = $null
 function Brilho {
-  if ($script:brilhoOk -eq $false) { return $null }
-  $b = Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness -ErrorAction SilentlyContinue | Select-Object -First 1
-  $script:brilhoOk = [bool]$b
-  if ($b) { [int]$b.CurrentBrightness } else { $null }
+  # tela do notebook pelo WMI; monitor de mesa pelo próprio cabo (DDC/CI), quando o monitor aceita
+  if ($script:brilhoOk -ne $false) {
+    $b = Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness -ErrorAction SilentlyContinue | Select-Object -First 1
+    $script:brilhoOk = [bool]$b
+    if ($b) { return [int]$b.CurrentBrightness }
+  }
+  if ($script:ddc -eq $false) { return $null }
+  $v = [EnhJan]::BrilhoExterno(-1); $script:ddc = $v -ge 0
+  if ($v -ge 0) { $v } else { $null }
 }
 function Rede {
   $t = (netsh wlan show interfaces) -join "`n"
@@ -202,6 +326,12 @@ while ($true) {
   try {
     $q = $linha | ConvertFrom-Json
     switch ($q.c) {
+      'janela_ativa' { $r = @{ nome = JanelaAtiva; cheia = ([EnhJan]::Ativa()[3] -eq '1') } }
+      'appbar' { $r = @{ rc = [EnhJan]::Reservar([long]$q.v.hwnd, [int]$q.v.x, [int]$q.v.y, [int]$q.v.largura, [int]$q.v.alto, [uint32]$q.v.msg) } }
+      'appbar_tirar' { [EnhJan]::Tirar([long]$q.v); $r = @{ ok = $true } }
+      'arquivos' { $r = @{ lista = @(ArquivosBusca ([string]$q.v)) } }
+      'bt_aparelhos' { $r = @{ lista = @(DispositivosBT) } }
+      'discos' { $r = @{ lista = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object { @{ letra = $_.DeviceID; nome = $_.VolumeName; livre = [long]$_.FreeSpace; total = [long]$_.Size } }) } }
       'estado' { $r = Estado }
       'tocando' { $r = @{ midia = Midia } }
       'notificacoes' { $r = Notificacoes }
@@ -226,6 +356,7 @@ while ($true) {
       'brilho' {
         $m = Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods | Select-Object -First 1
         if ($m) { [void](Invoke-CimMethod -InputObject $m -MethodName WmiSetBrightness -Arguments @{ Timeout = 1; Brightness = [byte]$q.v }) }
+        elseif ($script:ddc) { [void][EnhJan]::BrilhoExterno([int]$q.v) }
         $r = @{ brilho = Brilho }
       }
       'teclas' { [EnhSom]::Teclas([byte[]]@($q.v)); $r = @{ ok = $true } }

@@ -75,7 +75,7 @@
   <div class="linha2">
     <div class="quad" id="aviao" style="--cor:#f59e0b"><div class="bola ic">&#xE709;</div>Modo avião</div>
     <div class="quad" id="naoperturbe" style="--cor:#8b5cf6"><div class="bola ic">&#xE708;</div>Não perturbe</div>
-    <div class="quad fixo" id="emoji" style="--cor:#f97316"><div class="bola ic">&#xE76E;</div>Emojis</div>
+    <div class="quad fixo" id="celular" style="--cor:#f97316"><div class="bola ic">&#xE8EA;</div>Enviar ao celular</div>
     <div class="quad" id="desempenho" style="--cor:#ef4444"><div class="bola ic">&#xEC4A;</div>Desempenho</div>
   </div>
   <div class="bloco deslizador" id="blocoBrilho">
@@ -120,7 +120,7 @@ const liga = (id, v, txtOn = 'Ligado', txtOff = 'Desligado', txtEl) => {
 function mostrar(e) {
   Object.assign(est, e);
   if ('wifi' in e) { liga('wifi', est.wifi); $('#rede').textContent = est.wifi === null ? 'Sem Wi‑Fi' : est.wifi ? (est.rede || 'Sem rede') : 'Desligado'; }
-  if ('bluetooth' in e) liga('bluetooth', est.bluetooth, 'Ligado', 'Desligado', '#btTxt');
+  if ('bluetooth' in e) { liga('bluetooth', est.bluetooth, 'Ligado', 'Desligado', '#btTxt'); if (est.bluetooth) aparelhosBT(); }
   if ('escuro' in e) liga('escuro', est.escuro, 'Ativado', 'Desativado', '#escTxt');
   if ('desempenho' in e) { liga('desempenho', est.desempenho); $('#desempenho').style.display = est.desempenho === null ? 'none' : ''; }
   if ('aviao' in e) liga('aviao', est.aviao);
@@ -169,7 +169,7 @@ $('#mudo').onclick = async () => mostrar(await enh.centralCmd({ c: 'mudo' }));
 document.querySelectorAll('[data-m]').forEach(b => b.onclick = async () => mostrar(await enh.centralCmd({ c: 'midia', v: b.dataset.m })));
 $('#captura').onclick = () => enh.centralAcao('captura');
 $('#projetar').onclick = () => enh.centralAcao('projetar');
-$('#emoji').onclick = () => enh.centralAcao('emoji');
+$('#celular').onclick = () => enh.centralAcao('celular');
 $('#suspender').onclick = () => enh.centralAcao('suspender');
 $('#aviao').onclick = () => alternar('aviao', 'aviao');
 $('#naoperturbe').onclick = () => alternar('naoperturbe', 'naoperturbe');
@@ -187,6 +187,13 @@ $('#config').onclick = () => enh.centralAcao('config');
 
 async function atualizar() { const e = await enh.centralCmd({ c: 'estado' }); if (e && !e.erro) mostrar(e); }
 
+// aparelho Bluetooth conectado (e a bateria dele, quando o Windows informa) aparece embaixo de "Bluetooth"
+let btEm = 0;
+async function aparelhosBT() {
+  if (Date.now() - btEm < 30000) return; btEm = Date.now();
+  const r = await enh.centralCmd({ c: 'bt_aparelhos' }); const l = (r && r.lista) || [];
+  if (l.length) { const a = l[0]; $('#btTxt').textContent = a.nome + (a.bateria != null ? ' · ' + a.bateria + '%' : '') + (l.length > 1 ? ' +' + (l.length - 1) : ''); }
+}
 async function bateria() {
   try {
     const b = await navigator.getBattery();

@@ -6,12 +6,12 @@
 
 <p align="center">
   <b>O Windows 11 com o charme do macOS, sem perder a essência do Windows.</b><br>
-  Dock com efeito de lupa na barra de tarefas original, Menu Iniciar em tela cheia, Central de controle,
-  Central de notificações, widgets na área de trabalho e fundos gamer em 4K. Tudo ao vivo, tudo desfazível.
+  Dock com efeito de lupa na barra de tarefas original, barra de menu no topo, Spotlight, Menu Iniciar em tela cheia,
+  Central de controle, Central de notificações, widgets, 6 temas, otimizações do Windows e 25 fundos 4K. Tudo ao vivo, tudo desfazível.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-0.5.1-22E1FF?style=for-the-badge" alt="Versão 0.5.1">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-0.6.0-22E1FF?style=for-the-badge" alt="Versão 0.6.0">
   <img src="https://img.shields.io/badge/Windows-11-2B2B2B?style=for-the-badge&logo=windows" alt="Windows 11">
   <img src="https://img.shields.io/badge/idioma-pt--BR-3DFF9A?style=for-the-badge" alt="Português do Brasil">
   <img src="https://img.shields.io/badge/pre%C3%A7o-gr%C3%A1tis-FFD34D?style=for-the-badge" alt="Grátis">
@@ -31,13 +31,18 @@
 - [O que é](#o-que-é)
 - [Download e instalação](#download-e-instalação)
 - [Recursos](#recursos)
+  - [Assistente de instalação](#assistente-de-instalação)
   - [Barra de tarefas estilo Dock](#barra-de-tarefas-estilo-dock)
+  - [Recursos do Mac: barra no topo, Spotlight, cantos ativos](#recursos-do-mac-barra-no-topo-spotlight-cantos-ativos)
   - [Menu Iniciar em tela cheia](#menu-iniciar-em-tela-cheia)
   - [Central de controle](#central-de-controle)
   - [Central de notificações](#central-de-notificações)
   - [Aparência no botão direito](#aparência-no-botão-direito)
   - [Widgets na área de trabalho](#widgets-na-área-de-trabalho)
   - [Pacotes de tema e fundos 4K](#pacotes-de-tema-e-fundos-4k)
+  - [Otimização do Windows](#otimização-do-windows)
+  - [Instalar programas](#instalar-programas)
+  - [Atualização dentro do app](#atualização-dentro-do-app)
   - [Painel de configurações](#painel-de-configurações)
 - [Atalhos](#atalhos)
 - [Voltar ao Windows original](#voltar-ao-windows-original)
@@ -57,12 +62,14 @@ Por cima disso ele traz telas novas, todas em português e com vidro de verdade 
 
 | | |
 |---|---|
-| **Dock** | Ícones que crescem perto do cursor, pílula de vidro e animações |
+| **Dock** | Ícones que crescem perto do cursor, pílula de vidro, animações, Downloads e Lixeira |
+| **Barra no topo e Spotlight** | Barra de menu fina com o app aberto e relógio; busca com Alt + Espaço |
 | **Menu Iniciar** | Tela cheia estilo Launchpad, com pastas por categoria e busca esperta |
 | **Central de controle** | Wi-Fi, Bluetooth, brilho, som, saída de áudio e música tocando |
 | **Central de notificações** | Suas notificações do Windows em cartões, agrupadas por app, e calendário |
-| **Widgets** | 14 tipos: hora, clima, cotações, desempenho, notícias, tarefas e mais |
-| **Temas** | 16 fundos 4K originais e 7 pacotes de tema de um clique |
+| **Widgets** | 16 tipos: hora, clima, cotações, desempenho, bateria dos fones, discos e mais |
+| **Temas** | 6 temas com pré-visualização e 25 fundos 4K originais |
+| **Otimização** | Menos propaganda, menos coisa rodando escondida e programas oficiais com um clique |
 
 Tudo vale **na hora**, sem reiniciar, e tudo pode ser desfeito com **um clique**.
 
@@ -70,16 +77,26 @@ Tudo vale **na hora**, sem reiniciar, e tudo pode ser desfeito com **um clique**
 
 | Arquivo | O que é |
 |---|---|
-| [**Enhancer-WinOS-Instalador.exe**](../../releases/latest/download/Enhancer-WinOS-Instalador.exe) | Instalador completo (cerca de 100 MB). Não pede administrador. |
+| [**Enhancer-WinOS-Instalador.exe**](../../releases/latest/download/Enhancer-WinOS-Instalador.exe) | Instalador completo (cerca de 110 MB). Não pede administrador. |
 
 1. Baixe o instalador e abra.
 2. Se o Windows mostrar **"O Windows protegeu o computador"**, clique em **Mais informações → Executar assim mesmo** (o programa é novo e ainda não tem assinatura digital paga).
-3. Escolha o que quer mudar: Dock, Menu Iniciar, Central, modo escuro, fundo, widgets e iniciar com o Windows. **Tudo pode ser trocado depois no painel.**
-4. Pronto: a barra se transforma na hora e o painel abre para você ajustar.
+3. O **assistente** abre sozinho: escolha o tema, os recursos, as otimizações e os programas. **Nada muda até você clicar em Aplicar**, e tudo pode ser trocado depois no painel.
+4. Pronto: a barra se transforma na hora.
+
+O Enhancer WinOS é **gratuito e completo**. No meio do assistente aparece uma vez um convite opcional para apoiar o projeto com **R$ 1,99 no Pix**, com um anúncio pequeno de patrocinador embaixo. É só fechar para continuar: nada fica bloqueado.
 
 **Requisitos:** Windows 11 (22H2 ou mais novo, 64 bits). No Windows 10 a barra de tarefas é diferente e o efeito Dock não funciona.
 
 ## Recursos
+
+### Assistente de instalação
+![Assistente: escolha do tema com pré-visualização](docs/assistente-tema.png)
+
+- Passo a passo em português: **Tema → Recursos → Otimização → Programas → Resumo → Aplicar**.
+- **6 temas** (Neon Gamer, Synthwave, Astronauta, Mecha, Samurai e Cristal), cada um com **pré-visualização ao vivo** da área de trabalho e **tela cheia** para olhar de perto.
+- Caixas para escolher se aplica o tema, se troca o plano de fundo e quais recursos ligar.
+- No fim mostra o progresso de cada etapa e um resumo do que foi feito.
 
 ### Barra de tarefas estilo Dock
 - **Lupa ao passar o mouse:** os ícones crescem perto do cursor, como no macOS. Dá para regular o tamanho máximo, o alcance do efeito, se os vizinhos abrem espaço e quanto o ícone sobe.
@@ -87,6 +104,13 @@ Tudo vale **na hora**, sem reiniciar, e tudo pode ser desfeito com **um clique**
 - **Pílula de vidro** atrás dos ícones: acrílico, escuro ou **vidro colorido** (12 cores), com **transparência** ajustável.
 - **Animações:** pulo ao abrir um app, entrada e saída suave de ícones, indicador discreto de app aberto.
 - **Limpeza:** esconder a caixa de pesquisa, Visão de Tarefas e o botão de Widgets do Windows; ocultar a barra automaticamente.
+- **Downloads e Lixeira no fim do Dock:** Downloads abre em leque com os arquivos mais recentes; a Lixeira abre direto.
+
+### Recursos do Mac: barra no topo, Spotlight, cantos ativos
+- **Barra de menu no topo:** faixa fina com o app que está em uso, menus Arquivo, Janela e Ajuda, bateria, busca, Central e relógio. Ela reserva o espaço (as janelas maximizadas ficam embaixo dela) e **some sozinha em jogos e vídeos em tela cheia**.
+- **Spotlight (Alt + Espaço):** busca no meio da tela por apps, arquivos, configurações do Windows e web, faz **contas** (`12*7+3`) e **conversões** (`10 km em milhas`, `50 usd`, `30 c em f`). Enter abre; Ctrl+Enter mostra o arquivo na pasta.
+- **Cantos ativos:** encostar o mouse num canto abre a visão das janelas, a área de trabalho ou as notificações (cada canto se escolhe no painel).
+- **Tela de bloqueio com o tema:** usa o mesmo plano de fundo na tela de bloqueio.
 
 ### Menu Iniciar em tela cheia
 ![Menu Iniciar em tela cheia com pastas por categoria](docs/menu-iniciar.png)
@@ -133,7 +157,7 @@ Clique com o **botão direito** num espaço vazio do **Menu Iniciar**, da **Cent
 ### Widgets na área de trabalho
 ![Página de widgets do painel](docs/painel-widgets.png)
 
-- **14 widgets:** Hora e data, Semana, Calendário do mês, Clima, Cotações (dólar, euro, bitcoin e outras), Desempenho do PC, Bateria, Relógio mundial, Lembrete, Contagem regressiva, Notícias, Tocando agora, Tarefas e Internet.
+- **16 widgets:** Hora e data, Semana, Calendário do mês, Clima, Cotações (dólar, euro, bitcoin e outras), Desempenho do PC, Bateria, Relógio mundial, Lembrete, Contagem regressiva, Notícias, Tocando agora, Tarefas, Internet, **Fones e aparelhos Bluetooth** (com bateria) e **Discos** (espaço livre).
 - Ficam ao lado da tela, **atrás das janelas**, e não atrapalham os cliques na área de trabalho.
 - **Botão direito num widget:** editar posição (modo de edição com arrastar), remover ou adicionar outros.
 - Estilos **escuro, vidro ou colorido**, tamanho ajustável e lado da tela (direita ou esquerda).
@@ -141,13 +165,27 @@ Clique com o **botão direito** num espaço vazio do **Menu Iniciar**, da **Cent
 ### Pacotes de tema e fundos 4K
 ![Pacotes de tema](docs/painel-temas.png)
 
-- **16 planos de fundo em 4K**, escuros e chamativos, criados especialmente para o projeto (guerreiro cyberpunk, cidade synthwave, astronauta, mecha, samurai, ninja, metal líquido e outros), bons até para thumbnail.
-- **7 pacotes de tema** que trocam de uma vez o fundo, a cor do vidro da barra, o estilo dos widgets e o fundo do menu: Neon Gamer, Synthwave, Astronauta, Galaxy Roxo, Pôr do sol, Mecha Verde e Windows clássico.
+- **25 planos de fundo em 4K**, escuros e chamativos, criados especialmente para o projeto: guerreiro cyberpunk, cidade synthwave, astronauta, mecha, samurai, ninja, dragão mecânico, lobo ciber, mago das runas, piloto de moto neon, carro neon, soldado espacial e outros.
+- **6 temas** que trocam de uma vez o fundo, a cor do vidro da barra, o estilo dos widgets e o fundo do menu: Neon Gamer, Synthwave, Astronauta, Mecha, Samurai e Cristal, mais o **Windows clássico**.
+
+### Otimização do Windows
+- Grupos **Propagandas e privacidade**, **Desempenho**, **Praticidade** e **Limpeza**, com as recomendadas já marcadas.
+- Cada otimização **guarda como estava antes**: desligando a chave no painel, volta ao original.
+- Mostra o que **já está assim** no seu PC, o que **pede permissão** do Windows e o que só vale **depois de reiniciar**.
+- Lista dos **programas que abrem junto com o Windows**, para desligar o que não precisa.
+
+### Instalar programas
+- Programas úteis com um clique (QuickLook, LocalSend, PowerToys, Chrome, Firefox, 7-Zip, VLC, Everything, Notepad++, Steam, Epic Games e outros).
+- Tudo pelo **winget**, o instalador de programas do próprio Windows: vem da fonte oficial, sem propaganda junto. O que já está instalado aparece marcado.
+
+### Atualização dentro do app
+- O Enhancer avisa quando sai versão nova e atualiza **na própria tela**, sem baixar nada à mão.
+- **Suas configurações, temas e otimizações continuam iguais.** O que for novo só é aplicado se você confirmar, na tela de Novidades.
 
 ### Painel de configurações
 ![Painel de configurações: barra de tarefas](docs/painel-barra.png)
 
-Páginas **Barra de tarefas**, **Animações**, **Aparência**, **Widgets** e **Segurança e restauração**. Cada mudança vale na hora.
+Páginas **Barra de tarefas**, **Animações**, **Aparência**, **Widgets**, **Recursos do Mac**, **Otimização**, **Programas**, **Atualizações** e **Segurança e restauração**. Cada mudança vale na hora.
 
 ## Atalhos
 
@@ -156,6 +194,7 @@ Páginas **Barra de tarefas**, **Animações**, **Aparência**, **Widgets** e **
 | Tecla **Windows** (sozinha) ou botão Iniciar | Menu Iniciar do Enhancer |
 | **Win + A** ou botão da bandeja | Central de controle |
 | **Win + N** ou clique no relógio | Central de notificações |
+| **Alt + Espaço** | Spotlight |
 | **Esc** | Fecha o que estiver aberto |
 | Botão direito no fundo | Aparência daquela tela |
 
@@ -185,6 +224,15 @@ Programas que mexem na barra de tarefas podem ser estranhados por serem novos e 
 
 **Uma atualização do Windows mudou a barra e algo sumiu.**
 A Proteção automática desliga o efeito para não atrapalhar. Atualize o Enhancer quando sair a versão nova, ou use "Voltar ao Windows original".
+
+**O Enhancer é pago? O que é o Pix de R$ 1,99?**
+É gratuito e completo, sem versão paga. O Pix é só um apoio opcional ao projeto; os anúncios pequenos são de patrocinadores e ajudam a manter o programa grátis.
+
+**Atualizar desfaz o que eu escolhi?**
+Não. A atualização troca só o programa. Seus ajustes ficam, e as novidades só entram se você confirmar.
+
+**A barra do topo atrapalha jogos?**
+Não. Ela some sozinha quando um jogo ou vídeo entra em tela cheia e volta depois.
 
 **Abri as Configurações ou troquei o fundo e o visual sumiu.**
 Isso acontecia porque o Windows às vezes monta a barra de novo (ao trocar tema, cor ou plano de fundo). Desde a versão 0.5.1 o Enhancer percebe isso em até 1 segundo e reaplica o visual sozinho, sem reiniciar o Explorer.
@@ -242,9 +290,12 @@ Para testar uma mudança direto na cópia instalada: `barra\atualizar-instalado.
 | `app/aparencia-central.js` | Painel de aparência das centrais (botão direito) |
 | `app/widgets.html` | Widgets da área de trabalho |
 | `app/painel.html` | Painel de configurações |
+| `app/assistente.html` / `app/catalogo.js` | Assistente, temas, recursos e lista de programas |
+| `app/topo.html` / `app/spotlight.html` / `app/pilha.html` | Barra no topo, Spotlight e pilha de Downloads |
+| `otimizar.ps1` | Otimizações com cópia do estado anterior para desfazer |
 | `app/central.ps1` | Ajudante do sistema (som, rádios, mídia, brilho, notificações) |
 | `aplicar.ps1` / `restaurar.ps1` | Aplicar e desfazer tudo |
-| `fundos/` | Os 16 planos de fundo 4K |
+| `fundos/` | Os 25 planos de fundo 4K |
 | `instalador/` | Script do Inno Setup |
 
 ## Licença e créditos

@@ -44,6 +44,7 @@ struct Config {
     icone_tamanho: f32, // tamanho base dos ícones (1 = normal do Windows)
     cor_vidro: String,  // cor da pílula quando vidro = "cor" (#RRGGBB)
     transparencia: f32, // 0 = sólido, 1 = bem transparente (vidro colorido/acrílico/escuro)
+    pilhas: bool,       // Downloads e Lixeira no fim do Dock
 }
 impl Default for Config {
     fn default() -> Self {
@@ -51,7 +52,7 @@ impl Default for Config {
             lupa: true, lupa_max: 1.4, lupa_raio: 120.0, afastar: true, subir: 2.0, pulo: true,
             animar_icones: true, vidro: "windows".into(), ponto_discreto: true, esconder_pesquisa: true,
             esconder_visao_tarefas: false, esconder_widgets: true, auto_esconder: false, menu_iniciar: true, central: true,
-            icone_tamanho: 1.0, cor_vidro: "#6d28d9".into(), transparencia: 0.6,
+            icone_tamanho: 1.0, cor_vidro: "#6d28d9".into(), transparencia: 0.6, pilhas: false,
         }
     }
 }
@@ -139,6 +140,7 @@ struct Estado {
     capa_notif: Option<Border>,
     cand_raiz: Vec<u64>, // grades da barra vistas (o Windows recria a barra ao trocar tema/fundo)
     cand_rep: Vec<u64>,
+    pilhas: Vec<(Border, Icone)>, // Downloads e Lixeira
 }
 
 static LEITOR: AtomicBool = AtomicBool::new(false);
@@ -343,6 +345,8 @@ fn atualizar_layout(e: &mut Estado) {
     posicionar_capa(e.capa_central.as_ref(), e.botao_central.as_ref());
     if e.capa_notif.is_none() { e.capa_notif = criar_capa(e.botao_notif.clone(), "Enhancer WinOS - Notificações", WM_ENHANCER_NOTIF, 0x4E); }
     posicionar_capa(e.capa_notif.as_ref(), e.botao_notif.as_ref());
+    if cfg().pilhas { criar_pilhas(e); }
+    posicionar_pilhas(e, &botoes);
 }
 
 // ---------- pílula com o vidro da própria barra do Windows ----------
@@ -418,7 +422,8 @@ fn posicionar_pilula(e: &Estado, botoes: &[(UIElement, f64, f64)]) {
     let Ok(o) = t.TransformPoint(Point { X: 0.0, Y: 0.0 }) else { return };
     let esq = botoes.first().unwrap().1 + o.X as f64;
     let ult = botoes.last().unwrap();
-    let dir = ult.1 + ult.2 + o.X as f64;
+    let extra = if cfg().pilhas && !e.pilhas.is_empty() { PILHA_GAP + PILHA_PASSO + PILHA_LADO } else { 0.0 };
+    let dir = ult.1 + ult.2 + o.X as f64 + extra;
     let margem = fe.Margin().map(|m| m.Left).unwrap_or(0.0);
     let pad = 6.0;
     let x = (margem + esq - pad).round();
@@ -557,6 +562,109 @@ fn posicionar_capa(capa: Option<&Border>, botao: Option<&UIElement>) {
         let _ = fe.SetWidth(w);
         let _ = fe.SetHeight(a);
         let _ = fe.SetMargin(Thickness { Left: x, Top: y, Right: 0.0, Bottom: 0.0 });
+    }
+}
+
+// ---------- Downloads e Lixeira no fim do Dock (como no Mac) ----------
+const WM_ENHANCER_PILHA: u32 = 0x8048;
+const PILHA_LADO: f64 = 34.0;
+const PILHA_PASSO: f64 = 40.0;
+const PILHA_GAP: f64 = 14.0;
+
+fn enviar_pilha(qual: usize) -> bool {
+    let t: Vec<u16> = "Enhancer WinOS - Pilha\0".encode_utf16().collect();
+    let j = unsafe { FindWindowW(std::ptr::null(), t.as_ptr()) };
+    if j.is_null() { return false; }
+    let mut pid = 0u32;
+    unsafe { GetWindowThreadProcessId(j, &mut pid); AllowSetForegroundWindow(pid); }
+    unsafe { PostMessageW(j, WM_ENHANCER_PILHA, qual, 0) != 0 }
+}
+
+fn gradiente(c1: u32, c2: u32) -> Option<Brush> {
+    let g = LinearGradientBrush::new().ok()?;
+    let _ = g.SetStartPoint(Point { X: 0.0, Y: 0.0 });
+    let _ = g.SetEndPoint(Point { X: 0.0, Y: 1.0 });
+    let paradas = g.GradientStops().ok()?;
+    for (c, o) in [(c1, 0.0), (c2, 1.0)] {
+        let s = GradientStop::new().ok()?;
+        let _ = s.SetColor(Color { A: 255, R: (c >> 16) as u8, G: (c >> 8) as u8, B: c as u8 });
+        let _ = s.SetOffset(o);
+        let _ = paradas.Append(&s);
+    }
+    g.cast::<Brush>().ok()
+}
+
+fn texto(t: &str, tamanho: f64, icone: bool) -> Option<TextBlock> {
+    let b = TextBlock::new().ok()?;
+    let _ = b.SetText(&h(t));
+    if icone { if let Ok(f) = FontFamily::CreateInstanceWithName(&h("Segoe Fluent Icons, Segoe MDL2 Assets")) { let _ = b.SetFontFamily(&f); } }
+    let _ = b.SetFontSize(tamanho);
+    if let Some(br) = cor(255, 255, 255, 255) { let _ = b.SetForeground(&br); }
+    if let Ok(fe) = b.cast::<FrameworkElement>() {
+        let _ = fe.SetHorizontalAlignment(HorizontalAlignment::Center);
+        let _ = fe.SetVerticalAlignment(VerticalAlignment::Center);
+    }
+    Some(b)
+}
+
+fn criar_pilhas(e: &mut Estado) {
+    if !e.pilhas.is_empty() { return; }
+    let (Some(raiz), Some(comp), Some(m)) = (e.raiz.clone(), compositor(), mouse()) else { return };
+    let Ok(painel) = raiz.cast::<Panel>() else { return };
+    let Ok(filhos) = painel.Children() else { return };
+    for (qual, glifo, c1, c2, dica) in [(0usize, "\u{E896}", 0x38bdf8u32, 0x0369a1u32, "Downloads"), (1, "\u{E74D}", 0x9ca3af, 0x4b5563, "Lixeira")] {
+        let Ok(b) = Border::new() else { return };
+        if let Some(f) = gradiente(c1, c2) { let _ = b.SetBackground(&f); }
+        if let Some(borda) = cor(0x50, 0xFF, 0xFF, 0xFF) { let _ = b.SetBorderBrush(&borda); }
+        let _ = b.SetBorderThickness(Thickness { Left: 0.0, Top: 1.0, Right: 0.0, Bottom: 0.0 });
+        let _ = b.SetCornerRadius(CornerRadius { TopLeft: 9.0, TopRight: 9.0, BottomRight: 9.0, BottomLeft: 9.0 });
+        if let Some(t) = texto(glifo, 17.0, true).and_then(|t| t.cast::<UIElement>().ok()) { let _ = b.SetChild(&t); }
+        if let Ok(fe) = b.cast::<FrameworkElement>() {
+            let _ = fe.SetHorizontalAlignment(HorizontalAlignment::Left);
+            let _ = fe.SetVerticalAlignment(VerticalAlignment::Top);
+            let _ = fe.SetWidth(PILHA_LADO);
+            let _ = fe.SetHeight(PILHA_LADO);
+            let _ = Grid::SetColumn(&fe, 0);
+            let _ = Grid::SetColumnSpan(&fe, 50);
+        }
+        let Ok(ui) = b.cast::<UIElement>() else { return };
+        if let (Ok(d), Some(dc)) = (b.cast::<DependencyObject>(), texto(dica, 12.0, false).and_then(|t| t.cast::<IInspectable>().ok())) {
+            let _ = ToolTipService::SetToolTip(&d, &dc);
+        }
+        if let Ok(r) = ui.Tapped(move |_s, _a| proteger(move || { let _ = enviar_pilha(qual); })) { std::mem::forget(r); }
+        let _ = filhos.Append(&ui);
+        // a lupa do Dock vale para eles também
+        let _ = ElementCompositionPreview::SetIsTranslationEnabled(&ui, true);
+        let Ok(visual) = ElementCompositionPreview::GetElementVisual(&ui) else { return };
+        let Ok(props) = comp.CreatePropertySet() else { return };
+        let _ = props.InsertScalar(&h("c"), 0.0);
+        let _ = props.InsertScalar(&h("pulo"), 0.0);
+        let _ = props.InsertScalar(&h("entrada"), 1.0);
+        let _ = visual.SetCenterPoint(Vector3 { x: (PILHA_LADO / 2.0) as f32, y: PILHA_LADO as f32, z: 0.0 });
+        let ic = Icone { visual, props, botao: ui.clone(), centro: 0.0 };
+        animar_icone(&comp, &m, &ic);
+        e.pilhas.push((b, ic));
+    }
+    log("Downloads e Lixeira criados no Dock");
+}
+
+fn posicionar_pilhas(e: &mut Estado, botoes: &[(UIElement, f64, f64)]) {
+    let ligado = cfg().pilhas;
+    let Some(raiz) = e.raiz.as_ref().and_then(|r| r.cast::<UIElement>().ok()) else { return };
+    let alt = e.raiz.as_ref().and_then(|r| r.cast::<FrameworkElement>().ok()).and_then(|f| f.ActualHeight().ok()).unwrap_or(48.0);
+    let Some(ult) = botoes.last() else { return };
+    for (i, (b, ic)) in e.pilhas.iter_mut().enumerate() {
+        let (Ok(u), Ok(fe)) = (b.cast::<UIElement>(), b.cast::<FrameworkElement>()) else { continue };
+        let _ = u.SetVisibility(if ligado { Visibility::Visible } else { Visibility::Collapsed });
+        if !ligado { continue; }
+        let Ok(t) = raiz.TransformToVisual(&u) else { continue };
+        let Ok(o) = t.TransformPoint(Point { X: 0.0, Y: 0.0 }) else { continue };
+        let m = fe.Margin().unwrap_or_default();
+        let pos = ult.1 + ult.2 + PILHA_GAP + i as f64 * PILHA_PASSO;
+        let (x, y) = ((m.Left + o.X as f64 + pos).round(), (m.Top + o.Y as f64 + (alt - PILHA_LADO) / 2.0).round());
+        if (m.Left - x).abs() > 0.5 || (m.Top - y).abs() > 0.5 { let _ = fe.SetMargin(Thickness { Left: x, Top: y, Right: 0.0, Bottom: 0.0 }); }
+        let centro = (pos + PILHA_LADO / 2.0) as f32;
+        if (ic.centro - centro).abs() > 0.5 { ic.centro = centro; let _ = ic.props.InsertScalar(&h("c"), centro); }
     }
 }
 
@@ -815,6 +923,7 @@ fn conferir_barra(e: &mut Estado) {
     e.pilula = None; e.pilula_visual = None;
     e.icones.clear(); e.indicadores.clear();
     e.capa_iniciar = None; e.capa_central = None; e.capa_notif = None;
+    e.pilhas.clear();
     if !carregado(&e.botao_central) { e.botao_central = None; }
     if !carregado(&e.botao_notif) { e.botao_notif = None; }
     e.ocultaveis.retain(|(_, u)| u.cast::<FrameworkElement>().and_then(|f| f.IsLoaded()).unwrap_or(false));

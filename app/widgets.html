@@ -6,6 +6,7 @@
 <title>Enhancer Widgets</title>
 <style>
 html,body{margin:0;background:transparent;overflow:hidden;color:#fff;font-family:"Segoe UI Variable Text","Segoe UI",sans-serif;user-select:none}
+.ic{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets"}
 .col{display:flex;flex-direction:column;gap:10px}
 .g{background:rgba(14,16,34,.68);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:entra .4s cubic-bezier(.2,.9,.25,1) both}
 @keyframes entra{from{opacity:0;transform:translateY(10px) scale(.97)}}
@@ -216,6 +217,25 @@ const W = {
     if (!r.online) { $('netMs').textContent = 'Off'; $('netTxt').textContent = 'Sem internet'; return; }
     $('netMs').textContent = r.ms + ' ms';
     $('netTxt').textContent = r.ms < 60 ? 'Conexão excelente' : r.ms < 150 ? 'Conexão boa' : r.ms < 400 ? 'Conexão lenta' : 'Conexão muito lenta';
+  } },
+  fones: { html: () => '<div class="rot"><span>BATERIA DOS APARELHOS</span></div><div id="btLista"><div class="sub">Procurando…</div></div>', cada: 60000, async rodar() {
+    const r = await window.enh.centralCmd({ c: 'bt_aparelhos' });
+    const l = (r && r.lista) || [];
+    $('btLista').innerHTML = l.length ? l.slice(0, 4).map(a => {
+      const p = a.bateria;
+      const ic = /fone|head|buds|airpods|ear|jbl|qcy|fon/i.test(a.nome) ? '&#xE7F6;' : /mouse/i.test(a.nome) ? '&#xE962;' : /teclado|keyboard/i.test(a.nome) ? '&#xE765;' : /controle|controller|gamepad|xbox|dualsense/i.test(a.nome) ? '&#xE7FC;' : '&#xE702;';
+      return '<div class="medidor"><div class="t"><span><i class="ic" style="font-style:normal;margin-right:6px">' + ic + '</i>' + esc(a.nome) + '</span><b>' + (p === null || p === undefined ? '—' : p + '%') + '</b></div>' +
+        (p === null || p === undefined ? '' : '<div class="b"><i style="width:' + p + '%;background:' + (p <= 20 ? '#ff8a8a' : '#5cf2a0') + '"></i></div>') + '</div>';
+    }).join('') : '<div class="sub">Nenhum fone, controle ou mouse Bluetooth conectado.</div>';
+  } },
+  disco: { html: () => '<div class="rot"><span>ARMAZENAMENTO</span></div><div id="discos"></div>', cada: 5 * 60000, async rodar() {
+    const r = await window.enh.centralCmd({ c: 'discos' });
+    const l = ((r && r.lista) || []).filter(d => d.total > 0 && /^[A-Z]:$/.test(d.letra)).slice(0, 4);
+    const gb = n => n >= 1099511627776 ? (n / 1099511627776).toFixed(1).replace('.', ',') + ' TB' : Math.round(n / 1073741824) + ' GB';
+    $('discos').innerHTML = l.map(d => {
+      const p = Math.round((d.total - d.livre) / d.total * 100);
+      return '<div class="medidor"><div class="t"><span>' + esc(d.letra + ' ' + (d.nome || 'Disco local')) + '</span><b>' + gb(d.livre) + ' livres</b></div><div class="b"><i style="width:' + p + '%;background:' + (p >= 90 ? '#ff8a8a' : '') + '"></i></div></div>';
+    }).join('') || '<div class="sub">Sem discos</div>';
   } },
 };
 

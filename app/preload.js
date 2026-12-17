@@ -36,5 +36,41 @@ contextBridge.exposeInMainWorld('enh', {
   tocando: () => ipcRenderer.invoke('tocando'),
   midia: (v) => ipcRenderer.invoke('midia', v),
   abrirLink: (u) => ipcRenderer.send('abrir:link', u),
-  aoIr: (f) => ipcRenderer.on('painel:ir', (_e, p) => f(p))
+  aoIr: (f) => ipcRenderer.on('painel:ir', (_e, p) => f(p)),
+  // assistente, otimização e programas
+  assistenteInfo: () => ipcRenderer.invoke('assistente:info'),
+  assistenteAplicar: (p) => ipcRenderer.invoke('assistente:aplicar', p),
+  assistenteFechar: (como) => ipcRenderer.send('assistente:fechar', como),
+  abrirAssistente: () => ipcRenderer.send('assistente:abrir'),
+  aoProgresso: (f) => ipcRenderer.on('assistente:progresso', (_e, p) => f(p)),
+  otimLista: () => ipcRenderer.invoke('otim:lista'),
+  otimAplicar: (ids) => ipcRenderer.invoke('otim:aplicar', ids),
+  otimDesfazer: (ids) => ipcRenderer.invoke('otim:desfazer', ids),
+  inicioLista: () => ipcRenderer.invoke('otim:inicio'),
+  inicioMudar: (id, ligar) => ipcRenderer.invoke('otim:inicio-mudar', id, ligar),
+  programasInfo: () => ipcRenderer.invoke('programas:info'),
+  programaInstalar: (id) => ipcRenderer.invoke('programas:instalar', id),
+  aplicarTema: (id, comFundo) => ipcRenderer.invoke('tema:aplicar', id, comFundo),
+  salvarRecursos: (m) => ipcRenderer.invoke('recursos:salvar', m),
+  // apoio opcional
+  apoioPix: () => ipcRenderer.invoke('apoio:pix'),
+  apoioStatus: (id) => ipcRenderer.invoke('apoio:status', id),
+  apoioVisto: () => ipcRenderer.send('apoio:visto'),
+  apoioPago: () => ipcRenderer.send('apoio:pago'),
+  anuncioUrl: () => ipcRenderer.invoke('anuncio:url'),
+  anuncioClique: () => ipcRenderer.send('anuncio:clique'),
+  // atualização
+  verificarAtualizacao: () => ipcRenderer.invoke('atualizacao:verificar'),
+  instalarAtualizacao: () => ipcRenderer.invoke('atualizacao:instalar'),
+  aoAtualizacao: (f) => ipcRenderer.on('atualizacao:info', (_e, i) => f(i)),
+  aoProgressoAtualizacao: (f) => ipcRenderer.on('atualizacao:progresso', (_e, p) => f(p)),
+  // topo, spotlight e pilha
+  topoAcao: (a) => ipcRenderer.send('topo:acao', a),
+  aoApp: (f) => ipcRenderer.on('topo:app', (_e, n) => f(n)),
+  spotArquivos: (t) => ipcRenderer.invoke('spot:arquivos', t),
+  spotAbrir: (tipo, x) => ipcRenderer.send('spot:abrir', tipo, x),
+  spotFechar: () => ipcRenderer.send('spot:fechar'),
+  spotCopiar: (t) => ipcRenderer.send('spot:copiar', t),
+  spotAltura: (h) => ipcRenderer.send('spot:altura', h),
+  pilhaAbrir: (c) => ipcRenderer.send('pilha:abrir', c)
 });

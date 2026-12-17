@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src http://localhost:*">
+<title>Enhancer WinOS - Assistente</title>
+<style>
+  :root { --acento: #4cc2ff; --sub: rgba(255,255,255,.62); --cartao: rgba(255,255,255,.05); --cartao-h: rgba(255,255,255,.08); --linha: rgba(255,255,255,.08); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: transparent; color: #fff; font: 14px "Segoe UI Variable Text", "Segoe UI", sans-serif; user-select: none; overflow: hidden; }
+  .ic { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-style: normal; }
+  .barra-titulo { height: 40px; -webkit-app-region: drag; display: flex; align-items: center; gap: 10px; padding-left: 16px; font-size: 12px; }
+  .logo { width: 16px; height: 16px; border-radius: 4px; background: linear-gradient(135deg, #ff7a59, #a855f7 55%, #22d3ee); flex-shrink: 0; }
+  .tudo { display: flex; height: calc(100% - 40px); }
+  aside { width: 236px; padding: 6px 12px 16px 18px; flex-shrink: 0; display: flex; flex-direction: column; }
+  aside .marca { display: flex; gap: 12px; align-items: center; padding: 6px 4px 22px; }
+  aside .marca .logo { width: 44px; height: 44px; border-radius: 12px; }
+  aside .marca b { display: block; font-size: 15px; } aside .marca small { color: var(--sub); font-size: 12px; }
+  .passo { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 6px; color: var(--sub); position: relative; }
+  .passo .n { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.3); display: grid; place-items: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+  .passo.atual { color: #fff; background: rgba(255,255,255,.07); } .passo.atual .n { border-color: var(--acento); color: var(--acento); }
+  .passo.feito { color: rgba(255,255,255,.85); } .passo.feito .n { background: var(--acento); border-color: var(--acento); color: #000; }
+  .passo.feito .n::after { content: "\E73E"; font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-size: 11px; } .passo.feito .n span { display: none; }
+  aside .rodape { margin-top: auto; color: var(--sub); font-size: 11.5px; line-height: 1.5; padding: 0 4px; }
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .conteudo { flex: 1; overflow-y: auto; padding: 4px 34px 20px 18px; }
+  .conteudo::-webkit-scrollbar { width: 6px; } .conteudo::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); border-radius: 3px; }
+  h1 { font: 600 26px "Segoe UI Variable Display", "Segoe UI", sans-serif; margin: 4px 0 6px; }
+  .lead { color: var(--sub); margin: 0 0 18px; line-height: 1.5; max-width: 720px; }
+  h2 { font-size: 13px; font-weight: 600; margin: 18px 0 8px; color: rgba(255,255,255,.85); }
+  footer { display: flex; align-items: center; gap: 10px; padding: 14px 34px 18px 18px; border-top: 1px solid var(--linha); }
+  footer .espaco { flex: 1; color: var(--sub); font-size: 12px; }
+  .botao { all: unset; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.09); border-radius: 5px; padding: 8px 20px; cursor: default; font-weight: 500; }
+  .botao:hover { background: rgba(255,255,255,.11); }
+  .botao.primario { background: var(--acento); color: #000; border-color: transparent; }
+  .botao.primario:hover { filter: brightness(1.08); }
+  .botao[disabled] { opacity: .4; pointer-events: none; }
+  .secao { display: none; } .secao.ativa { display: block; animation: entra .3s cubic-bezier(.1,.9,.2,1); }
+  @keyframes entra { from { opacity: 0; transform: translateX(18px); } }
+
+  /* boas-vindas */
+  .boas { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: center; margin-top: 10px; }
+  .boas ul { list-style: none; padding: 0; margin: 0 0 8px; } .boas li { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 14px; line-height: 1.45; }
+  .boas li .ic { color: var(--acento); font-size: 18px; margin-top: 1px; } .boas li small { display: block; color: var(--sub); }
+
+  /* prévia (mock do Windows com o tema) */
+  .mock { position: relative; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; background: #111 center/cover no-repeat; container-type: inline-size; box-shadow: 0 10px 40px rgba(0,0,0,.45); transition: background-image .35s; }
+  .mock .m-topo { position: absolute; left: 0; right: 0; top: 0; height: 3.6cqw; background: rgba(10,10,18,.35); backdrop-filter: blur(1.5cqw); display: flex; align-items: center; gap: 2cqw; padding: 0 1.6cqw; font-size: 1.55cqw; }
+  .mock .m-topo b { font-weight: 600; } .mock .m-topo i { opacity: .8; font-style: normal; }
+  .mock .m-topo .dir { margin-left: auto; display: flex; gap: 1.6cqw; align-items: center; }
+  .mock .m-wid { position: absolute; right: 1.8cqw; top: 5.4cqw; width: 22cqw; display: flex; flex-direction: column; gap: 1.2cqw; }
+  .mock .m-wid > div { border-radius: 1.6cqw; padding: 1.4cqw 1.6cqw; font-size: 1.5cqw; line-height: 1.25; }
+  .mock .m-wid .w-hora b { font-size: 4.4cqw; font-weight: 300; display: block; line-height: 1; }
+  .mock .m-wid small { opacity: .7; font-size: 1.2cqw; }
+  .mock .m-wid.escuro > div { background: rgba(12,12,18,.72); }
+  .mock .m-wid.vidro > div { background: rgba(255,255,255,.16); backdrop-filter: blur(1.4cqw); border: 1px solid rgba(255,255,255,.18); }
+  .mock .m-wid.colorido > div:nth-child(1) { background: linear-gradient(135deg, #7c3aed, #db2777); }
+  .mock .m-wid.colorido > div:nth-child(2) { background: linear-gradient(135deg, #0ea5e9, #6366f1); }
+  .mock .m-wid.colorido > div:nth-child(3) { background: linear-gradient(135deg, #f97316, #e11d48); }
+  .mock .barras { display: flex; gap: .5cqw; align-items: flex-end; height: 3cqw; margin-top: .6cqw; } .mock .barras i { flex: 1; background: rgba(255,255,255,.75); border-radius: .3cqw; }
+  .mock .m-dock { position: absolute; left: 50%; bottom: .8cqw; transform: translateX(-50%); display: flex; gap: 1cqw; padding: .9cqw 1.2cqw; border-radius: 2cqw; align-items: flex-end; border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(1.5cqw); }
+  .mock .m-dock span { width: 3.6cqw; height: 3.6cqw; border-radius: .9cqw; display: grid; place-items: center; font-size: 1.8cqw; box-shadow: 0 .3cqw .8cqw rgba(0,0,0,.35); }
+  .mock .m-dock span.g { width: 4.8cqw; height: 4.8cqw; font-size: 2.4cqw; margin-bottom: .6cqw; }
+  .mock .m-dock .sep { width: 1px; height: 3.4cqw; background: rgba(255,255,255,.35); box-shadow: none; border-radius: 0; }
+  .mock .m-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 4.4cqw; background: rgba(20,20,28,.8); display: flex; justify-content: center; align-items: center; gap: 1cqw; }
+  .mock .m-barra span { width: 2.6cqw; height: 2.6cqw; border-radius: .5cqw; opacity: .9; }
+  .mock .selo { position: absolute; left: 1.6cqw; bottom: 1.6cqw; font-size: 1.4cqw; background: rgba(0,0,0,.45); padding: .5cqw 1cqw; border-radius: 1cqw; }
+
+  .temas-topo { display: grid; grid-template-columns: 1fr 250px; gap: 20px; align-items: start; }
+  .temas-topo .info b { font-size: 20px; display: block; margin-bottom: 4px; } .temas-topo .info p { color: var(--sub); margin: 0 0 14px; line-height: 1.45; }
+  .temas-topo .info .botao { display: inline-flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .temas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+  .temas .cartao { border-radius: 10px; padding: 6px 6px 10px; background: var(--cartao); outline: 2px solid transparent; outline-offset: 2px; transition: outline-color .15s, transform .15s; }
+  .temas .cartao:hover { background: var(--cartao-h); transform: translateY(-2px); }
+  .temas .cartao.sel { outline-color: var(--acento); }
+  .temas .cartao .mock { border-radius: 7px; box-shadow: none; }
+  .temas .cartao > b { display: block; margin: 8px 4px 0; } .temas .cartao > small { display: block; color: var(--sub); font-size: 12px; margin: 1px 4px 0; }
+  .marcar { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .marcar input { width: 18px; height: 18px; accent-color: var(--acento); }
+
+  /* listas com chave */
+  .item { display: flex; align-items: center; gap: 14px; background: var(--cartao); border-radius: 7px; padding: 12px 16px; margin-bottom: 4px; }
+  .item:hover { background: var(--cartao-h); }
+  .item > .ic { font-size: 19px; width: 24px; text-align: center; color: var(--acento); }
+  .item .txt { flex: 1; } .item .txt small { display: block; color: var(--sub); font-size: 12px; margin-top: 2px; line-height: 1.4; }
+  .etiq { display: inline-block; font-size: 10.5px; padding: 1px 7px; border-radius: 9px; margin-left: 6px; vertical-align: 1px; background: rgba(255,255,255,.1); color: rgba(255,255,255,.8); font-weight: 500; }
+  .etiq.rec { background: rgba(76,194,255,.18); color: #8fd8ff; } .etiq.adm { background: rgba(250,204,21,.16); color: #fde68a; } .etiq.ok { background: rgba(74,222,128,.16); color: #86efac; } .etiq.novo { background: rgba(244,114,182,.2); color: #f9a8d4; }
+  .chave { position: relative; width: 40px; height: 20px; flex-shrink: 0; }
+  .chave input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 1; }
+  .chave i { position: absolute; inset: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.6); transition: .15s; }
+  .chave i::after { content: ""; position: absolute; width: 12px; height: 12px; left: 3px; top: 3px; border-radius: 50%; background: rgba(255,255,255,.8); transition: .18s cubic-bezier(.3,1.6,.6,1); }
+  .chave input:checked + i { background: var(--acento); border-color: var(--acento); }
+  .chave input:checked + i::after { left: 23px; background: #000; }
+  .acoes-lista { display: flex; gap: 8px; margin: 0 0 6px; } .acoes-lista .botao { padding: 5px 12px; font-size: 12.5px; }
+  details { margin-top: 14px; } summary { cursor: default; color: rgba(255,255,255,.85); font-weight: 600; font-size: 13px; padding: 6px 0; }
+  .carregando { color: var(--sub); padding: 14px 0; display: flex; gap: 10px; align-items: center; }
+  .giro { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,.2); border-top-color: var(--acento); animation: gira .8s linear infinite; flex-shrink: 0; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+
+  /* programas */
+  .progs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+  .prog { display: flex; gap: 12px; align-items: center; background: var(--cartao); border-radius: 8px; padding: 12px; outline: 2px solid transparent; outline-offset: -2px; }
+  .prog:hover { background: var(--cartao-h); } .prog.sel { outline-color: var(--acento); background: rgba(76,194,255,.08); }
+  .prog .tile { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 19px; flex-shrink: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+  .prog .txt { flex: 1; min-width: 0; } .prog .txt small { display: block; color: var(--sub); font-size: 11.5px; line-height: 1.35; margin-top: 2px; }
+  .prog .marca-sel { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.35); display: grid; place-items: center; font-size: 11px; flex-shrink: 0; }
+  .prog.sel .marca-sel { background: var(--acento); border-color: var(--acento); color: #000; }
+  .prog.instalado { opacity: .55; pointer-events: none; }
+  .aviso { background: rgba(252,225,0,.08); border: 1px solid rgba(252,225,0,.22); border-radius: 7px; padding: 12px 16px; margin-bottom: 12px; display: flex; gap: 12px; align-items: center; line-height: 1.45; }
+
+  /* resumo e aplicação */
+  .resumo { columns: 2; column-gap: 28px; } .resumo div { break-inside: avoid; margin-bottom: 14px; }
+  .resumo b { display: block; margin-bottom: 4px; } .resumo li { color: var(--sub); line-height: 1.6; }
+  .resumo ul { margin: 0; padding-left: 18px; }
+  .etapas .et { display: flex; gap: 12px; align-items: center; padding: 10px 14px; background: var(--cartao); border-radius: 7px; margin-bottom: 4px; }
+  .etapas .et .st { width: 22px; text-align: center; color: var(--sub); }
+  .etapas .et.ok .st { color: #4ade80; } .etapas .et.erro .st { color: #f87171; } .etapas .et small { display: block; color: var(--sub); font-size: 12px; }
+  .barra-prog { height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; margin: 6px 0 18px; } .barra-prog i { display: block; height: 100%; width: 0; background: var(--acento); transition: width .4s; }
+  .pronto { text-align: center; padding-top: 30px; } .pronto .ok { font-size: 56px; color: #4ade80; }
+
+  /* tela cheia */
+  #cheia { position: fixed; inset: 0; background: #000; display: none; z-index: 50; }
+  #cheia.mostra { display: block; } #cheia .mock { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+  #cheia .fechar { position: absolute; top: 18px; right: 18px; z-index: 2; background: rgba(0,0,0,.55); border-radius: 18px; padding: 8px 16px; font-size: 13px; }
+
+  /* apoio */
+  #apoio { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 40; }
+  #apoio.mostra { display: flex; animation: aparece .25s ease; } @keyframes aparece { from { opacity: 0; } }
+  #apoio .caixa { width: 790px; background: #202026; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 22px 30px 18px; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  #apoio .x { position: absolute; right: 12px; top: 10px; width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; }
+  #apoio .x:hover { background: rgba(255,255,255,.1); }
+  #apoio h3 { margin: 0 0 6px; font-size: 19px; } #apoio p { margin: 0 0 14px; color: var(--sub); line-height: 1.5; }
+  #apoio .pix { display: flex; gap: 22px; align-items: center; margin-bottom: 16px; }
+  #apoio .qr { width: 156px; height: 156px; border-radius: 10px; background: #fff; display: grid; place-items: center; flex-shrink: 0; overflow: hidden; }
+  #apoio .qr img { width: 146px; height: 146px; } #apoio .qr .giro { border-color: #ddd; border-top-color: #555; }
+  #apoio .valor { font-size: 30px; font-weight: 700; } #apoio .valor small { font-size: 13px; font-weight: 400; color: var(--sub); display: block; }
+  #apoio .anuncio { width: 728px; height: 90px; margin: 0 auto; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.04); }
+  #apoio .anuncio iframe { width: 728px; height: 90px; border: 0; display: block; }
+  #apoio .rotulo-anuncio { font-size: 10.5px; color: rgba(255,255,255,.45); text-align: center; margin: 4px 0 10px; }
+  #apoio .rod { display: flex; justify-content: flex-end; gap: 8px; }
+  #apoio .obrigado { text-align: center; padding: 30px 0 20px; font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="barra-titulo"><span class="logo"></span><span id="tituloJanela">Enhancer WinOS — Assistente</span></div>
+<div class="tudo">
+  <aside>
+    <div class="marca"><span class="logo"></span><div><b>Enhancer WinOS</b><small id="versao"></small></div></div>
+    <div id="passos"></div>
+    <div class="rodape">Nada muda no seu Windows até você clicar em <b>Aplicar</b>. Tudo pode ser desfeito depois no painel.</div>
+  </aside>
+  <main>
+    <div class="conteudo" id="conteudo">
+
+      <section class="secao" id="s-boas">
+        <h1 id="boasTitulo">Vamos deixar seu Windows com cara de Mac</h1>
+        <p class="lead" id="boasLead">Em poucos passos você escolhe o tema, os recursos, as otimizações e os programas. No fim, aplicamos tudo de uma vez.</p>
+        <div class="boas">
+          <ul id="boasLista">
+            <li><span class="ic">&#xE790;</span><div><b>Temas prontos</b><small>Fundo 4K, Dock, widgets e central combinando.</small></div></li>
+            <li><span class="ic">&#xE90E;</span><div><b>Recursos do macOS</b><small>Dock com lupa, Launchpad, barra no topo, Spotlight e mais.</small></div></li>
+            <li><span class="ic">&#xEC4A;</span><div><b>Windows mais leve</b><small>Sem propagandas, menos coisa rodando escondida e limpeza.</small></div></li>
+            <li><span class="ic">&#xE896;</span><div><b>Programas úteis</b><small>Instale com um clique, direto da fonte oficial.</small></div></li>
+          </ul>
+          <div class="mock" id="mockBoas"></div>
+        </div>
+      </section>
+
+      <section class="secao" id="s-tema">
+        <h1>Escolha um tema</h1>
+        <p class="lead">Clique em um tema para ver como fica. Use "Ver em tela cheia" para olhar de perto antes de decidir.</p>
+        <div class="temas-topo">
+          <div class="mock" id="mockGrande" title="Ver em tela cheia"></div>
+          <div class="info">
+            <b id="temaNome"></b><p id="temaSub"></p>
+            <button class="botao" id="btCheia"><span class="ic">&#xE740;</span>Ver em tela cheia</button>
+            <label class="marcar"><input type="checkbox" id="usarTema" checked>Aplicar este tema</label>
+            <label class="marcar"><input type="checkbox" id="usarFundo" checked>Trocar o plano de fundo</label>
+          </div>
+        </div>
+        <div class="temas" id="temas"></div>
+      </section>
+
+      <section class="secao" id="s-recursos">
+        <h1>Recursos estilo macOS</h1>
+        <p class="lead">Ligue o que você quer usar. Dá para mudar qualquer um depois no painel.</p>
+        <div id="listaRecursos"></div>
+      </section>
+
+      <section class="secao" id="s-otim">
+        <h1>Otimizar o Windows</h1>
+        <p class="lead">As recomendadas já vêm marcadas. As marcadas com <span class="etiq adm">pede permissão</span> mexem no sistema: o Windows vai pedir sua confirmação uma vez.</p>
+        <div class="acoes-lista"><button class="botao" id="otimRec">Só as recomendadas</button><button class="botao" id="otimTodas">Marcar todas</button><button class="botao" id="otimNenhuma">Desmarcar todas</button></div>
+        <div id="listaOtim"><div class="carregando"><div class="giro"></div>Verificando o que já está otimizado…</div></div>
+        <details id="detInicio"><summary>Programas que abrem junto com o Windows</summary>
+          <p class="lead" style="margin:6px 0 10px">Desligar aqui só impede o programa de abrir sozinho. Ele continua instalado.</p>
+          <div id="listaInicio"><div class="carregando"><div class="giro"></div>Carregando…</div></div>
+        </details>
+      </section>
+
+      <section class="secao" id="s-programas">
+        <h1>Instalar programas</h1>
+        <p class="lead">Marque o que quiser instalar. Tudo vem da fonte oficial pelo winget, o gerenciador de programas do próprio Windows, sem propaganda junto.</p>
+        <div id="avisoWinget"></div>
+        <div id="listaProgs"><div class="carregando"><div class="giro"></div>Vendo o que já está instalado…</div></div>
+      </section>
+
+      <section class="secao" id="s-resumo">
+        <h1>Tudo pronto para aplicar</h1>
+        <p class="lead">Confira o resumo. A barra de tarefas pisca uma vez enquanto o visual é aplicado.</p>
+        <div class="resumo" id="resumo"></div>
+      </section>
+
+      <section class="secao" id="s-aplicando">
+        <h1>Aplicando…</h1>
+        <p class="lead" id="aplicandoTxt">Pode continuar usando o PC. Se o Windows pedir permissão, clique em Sim.</p>
+        <div class="barra-prog"><i id="progTotal"></i></div>
+        <div class="etapas" id="etapas"></div>
+      </section>
+
+      <section class="secao" id="s-pronto">
+        <div class="pronto">
+          <div class="ok ic">&#xE930;</div>
+          <h1>Seu Windows está pronto!</h1>
+          <p class="lead" style="margin:6px auto 18px" id="prontoTxt"></p>
+        </div>
+        <div class="etapas" id="prontoLista"></div>
+      </section>
+    </div>
+    <footer>
+      <button class="botao" id="btVoltar">Voltar</button>
+      <span class="espaco" id="rodapeTxt"></span>
+      <button class="botao" id="btPular" style="display:none">Agora não</button>
+      <button class="botao primario" id="btAvancar">Começar</button>
+    </footer>
+  </main>
+</div>
+
+<div id="cheia"><div class="fechar" id="fecharCheia">Esc ou clique para sair</div><div class="mock" id="mockCheia"></div></div>
+
+<div id="apoio">
+  <div class="caixa" id="apoioCaixa">
+    <div class="x ic" id="apoioX" title="Fechar">&#xE711;</div>
+    <h3>Gostando do Enhancer WinOS? 💜</h3>
+    <p>O Enhancer WinOS é <b>gratuito e completo</b>: tudo liberado, sem versão paga. Se quiser ajudar o projeto a continuar, apoie com <b>R$ 1,99</b> no Pix. É totalmente opcional.</p>
+    <div class="pix">
+      <div class="qr" id="apoioQr"><div class="giro"></div></div>
+      <div>
+        <div class="valor">R$ 1,99<small>Abra o app do seu banco, escolha Pix e aponte a câmera para o QR Code.</small></div>
+        <p style="margin:10px 0 8px" id="apoioEstado">Gerando o Pix…</p>
+        <button class="botao" id="apoioCopiar" disabled>Copiar código Pix</button>
+      </div>
+    </div>
+    <div class="anuncio" id="apoioAnuncio"></div>
+    <div class="rotulo-anuncio">Anúncio de patrocinador · os anúncios ajudam a manter o Enhancer grátis</div>
+    <div class="rod"><button class="botao" id="apoioAgoraNao">Agora não, continuar</button></div>
+  </div>
+</div>
+
+<script src="catalogo.js"></script>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const { TEMAS, RECURSOS, PROGRAMAS } = window.ENH_CATALOGO;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let info = {}, fundos = [], passos = [], atual = 0;
+const esc_ = { tema: 'neon', usarTema: true, usarFundo: true, recursos: {}, otim: new Set(), inicio: {}, progs: new Set() };
+let otimLista = null, inicioLista = null, progsInfo = null, apoioVisto = false;
+
+const NOMES = { boas: 'Boas-vindas', tema: 'Tema', recursos: 'Recursos', otim: 'Otimização', programas: 'Programas', resumo: 'Resumo', aplicando: 'Aplicar' };
+
+// ---------- prévia ----------
+function arquivoFundo(nome) { const f = fundos.find(x => x.nome === nome) || fundos.find(x => x.nome.includes(nome)); return f ? f.arquivo : ''; }
+function hora() { return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+const ICONES_DOCK = [['#f59e0b', '&#xE8B7;'], ['#2563eb', '&#xE774;'], ['#16a34a', '&#xE8D6;'], ['#7c3aed', '&#xE7FC;'], ['#0ea5e9', '&#xE715;'], ['#e11d48', '&#xE714;'], ['#475569', '&#xE756;']];
+function mock(t, rec) {
+  rec = rec || esc_.recursos;
+  const ligado = id => rec[id] !== false;
+  const cor = t.barra.vidro === 'windows' ? 'rgba(40,40,52,.55)' : t.barra.cor_vidro + Math.round((1 - t.barra.transparencia * 0.7) * 255).toString(16).padStart(2, '0');
+  const dia = new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
+  return `<div class="mock" style="background-image:url('${arquivoFundo(t.fundo)}')">
+    ${ligado('topo') ? `<div class="m-topo"><span class="ic">&#xE8FC;</span><b>Explorador</b><i>Arquivo</i><i>Editar</i><i>Exibir</i><span class="dir"><span class="ic">&#xE701;</span><span class="ic">&#xE767;</span><span class="ic">&#xE83F;</span><span>${dia} ${hora()}</span></span></div>` : ''}
+    ${ligado('widgets') ? `<div class="m-wid ${t.widgets}"><div class="w-hora"><b>${hora()}</b><small>${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</small></div>
+      <div>☀ <b>28°</b> Ensolarado<div class="barras"><i style="height:40%"></i><i style="height:65%"></i><i style="height:90%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:35%"></i></div></div>
+      <div>Dólar <b>R$ 5,42</b><br><small>Euro R$ 6,31 · Bitcoin</small></div></div>` : ''}
+    ${ligado('dock') ? `<div class="m-dock" style="background:${cor}">${ICONES_DOCK.map(([c, g], i) => `<span class="${i === 2 ? 'g' : ''}" style="background:linear-gradient(160deg, ${c}, ${c}aa)"><i class="ic">${g}</i></span>`).join('')}${ligado('pilhas') ? `<span class="sep"></span><span style="background:linear-gradient(160deg,#38bdf8,#0369a1)"><i class="ic">&#xE896;</i></span><span style="background:linear-gradient(160deg,#94a3b8,#475569)"><i class="ic">&#xE74D;</i></span>` : ''}</div>`
+      : `<div class="m-barra">${ICONES_DOCK.map(([c]) => `<span style="background:${c}"></span>`).join('')}</div>`}
+  </div>`;
+}
+function desenharMock(el, t) { el.outerHTML = mock(t).replace('<div class="mock"', `<div class="mock" id="${el.id}"${el.title ? ` title="${el.title}"` : ''}`); }
+
+// ---------- passos ----------
+function montarPassos() {
+  const novidades = info.modo === 'novidades';
+  passos = ['boas'];
+  if (!novidades || !info.decididos.includes('temas')) passos.push('tema');
+  if (RECURSOS.some(r => mostrarRecurso(r))) passos.push('recursos');
+  if (!novidades || !info.decididos.includes('otim')) passos.push('otim');
+  if (!novidades || !info.decididos.includes('programas')) passos.push('programas');
+  passos.push('resumo', 'aplicando');
+  $('#passos').innerHTML = passos.map((p, i) => `<div class="passo" data-i="${i}"><span class="n"><span>${i + 1}</span></span>${NOMES[p]}</div>`).join('');
+}
+function mostrarRecurso(r) { return info.modo !== 'novidades' || !info.decididos.includes('recurso:' + r.id); }
+
+function ir(i) {
+  atual = Math.max(0, Math.min(i, passos.length - 1));
+  const p = passos[atual];
+  $$('.secao').forEach(s => s.classList.toggle('ativa', s.id === 's-' + p));
+  $$('.passo').forEach((el, j) => { el.classList.toggle('atual', j === atual); el.classList.toggle('feito', j < atual); });
+  $('#conteudo').scrollTop = 0;
+  $('#btVoltar').style.visibility = atual === 0 || p === 'aplicando' ? 'hidden' : 'visible';
+  $('#btAvancar').textContent = p === 'boas' ? 'Começar' : p === 'resumo' ? 'Aplicar agora' : 'Continuar';
+  $('#btAvancar').style.display = p === 'aplicando' ? 'none' : '';
+  $('#btPular').style.display = p === 'boas' ? '' : 'none';
+  $('#rodapeTxt').textContent = p === 'aplicando' ? '' : `Passo ${atual + 1} de ${passos.length - 1}`;
+  if (p === 'tema') pintarTemas();
+  if (p === 'otim') carregarOtim();
+  if (p === 'programas') carregarProgs();
+  if (p === 'resumo') pintarResumo();
+}
+
+// ---------- tema ----------
+function pintarTemas() {
+  const t = TEMAS.find(x => x.id === esc_.tema) || TEMAS[0];
+  desenharMock($('#mockGrande'), t);
+  $('#mockGrande').onclick = abrirCheia;
+  $('#temaNome').textContent = t.nome; $('#temaSub').textContent = t.sub;
+  document.documentElement.style.setProperty('--acento', t.destaque);
+  $('#temas').innerHTML = TEMAS.map(x => `<div class="cartao ${x.id === t.id ? 'sel' : ''}" data-t="${x.id}" role="button" tabindex="0" aria-label="Tema ${esc(x.nome)}">${mock(x)}<b>${esc(x.nome)}</b><small>${esc(x.sub)}</small></div>`).join('');
+  $$('#temas .cartao').forEach(c => c.onclick = () => { esc_.tema = c.dataset.t; $('#usarTema').checked = true; esc_.usarTema = true; pintarTemas(); });
+}
+function abrirCheia() {
+  const t = TEMAS.find(x => x.id === esc_.tema) || TEMAS[0];
+  desenharMock($('#mockCheia'), t);
+  $('#cheia').classList.add('mostra');
+  document.documentElement.requestFullscreen?.().catch(() => {});
+}
+function fecharCheia() { $('#cheia').classList.remove('mostra'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+$('#cheia').onclick = fecharCheia;
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) $('#cheia').classList.remove('mostra'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharCheia(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button],[role=checkbox]')) { e.preventDefault(); e.target.click(); } });
+$('#btCheia').onclick = abrirCheia;
+$('#usarTema').onchange = e => { esc_.usarTema = e.target.checked; $('#usarFundo').disabled = !e.target.checked; };
+$('#usarFundo').onchange = e => esc_.usarFundo = e.target.checked;
+
+// ---------- recursos ----------
+function pintarRecursos() {
+  $('#listaRecursos').innerHTML = RECURSOS.filter(mostrarRecurso).map(r => {
+    const novo = info.modo === 'novidades' || r.desde === info.versaoCurta;
+    return `<div class="item"><span class="ic">${r.ic}</span><div class="txt">${esc(r.nome)}${novo && r.desde === info.versaoCurta ? '<span class="etiq novo">novo</span>' : ''}<small>${esc(r.desc)}</small></div>
+      <label class="chave"><input type="checkbox" data-r="${r.id}" ${esc_.recursos[r.id] !== false ? 'checked' : ''}><i></i></label></div>`;
+  }).join('');
+  $$('#listaRecursos input').forEach(i => i.onchange = () => { esc_.recursos[i.dataset.r] = i.checked; });
+}
+
+// ---------- otimização ----------
+async function carregarOtim() {
+  if (otimLista) return;
+  otimLista = await enh.otimLista();
+  otimLista.forEach(o => { if (o.padrao && !o.aplicado) esc_.otim.add(o.id); });
+  pintarOtim();
+  inicioLista = await enh.inicioLista();
+  pintarInicio();
+}
+function pintarOtim() {
+  const grupos = [...new Set(otimLista.map(o => o.grupo))];
+  $('#listaOtim').innerHTML = grupos.map(g => `<h2>${esc(g)}</h2>` + otimLista.filter(o => o.grupo === g).map(o => `<div class="item"><div class="txt">${esc(o.nome)}
+      ${o.padrao ? '<span class="etiq rec">recomendado</span>' : ''}${o.admin ? '<span class="etiq adm">pede permissão</span>' : ''}${o.aplicado ? '<span class="etiq ok">já está assim</span>' : ''}${o.reiniciar ? '<span class="etiq">vale após reiniciar</span>' : ''}
+      <small>${esc(o.desc)}</small></div>
+      <label class="chave"><input type="checkbox" data-o="${o.id}" ${o.aplicado || esc_.otim.has(o.id) ? 'checked' : ''} ${o.aplicado ? 'disabled' : ''}><i></i></label></div>`).join('')).join('');
+  $$('#listaOtim input').forEach(i => i.onchange = () => { i.checked ? esc_.otim.add(i.dataset.o) : esc_.otim.delete(i.dataset.o); });
+}
+function marcarOtim(f) { if (!otimLista) return; esc_.otim = new Set(otimLista.filter(o => !o.aplicado && f(o)).map(o => o.id)); pintarOtim(); }
+$('#otimRec').onclick = () => marcarOtim(o => o.padrao);
+$('#otimTodas').onclick = () => marcarOtim(o => o.id !== 'limpar_lixeira' && o.id !== 'segundo_plano');
+$('#otimNenhuma').onclick = () => marcarOtim(() => false);
+function pintarInicio() {
+  if (!inicioLista.length) { $('#listaInicio').innerHTML = '<div class="carregando">Nenhum programa abre sozinho.</div>'; return; }
+  $('#listaInicio').innerHTML = inicioLista.map((p, i) => `<div class="item"><span class="ic">&#xE7E8;</span><div class="txt">${esc(p.nome)}${p.admin ? '<span class="etiq adm">pede permissão</span>' : ''}<small>${esc(p.local || '')}</small></div>
+    <label class="chave"><input type="checkbox" data-i="${i}" ${(esc_.inicio[p.id] ?? p.ligado) ? 'checked' : ''}><i></i></label></div>`).join('');
+  $$('#listaInicio input').forEach(inp => inp.onchange = () => { const p = inicioLista[+inp.dataset.i]; if (inp.checked === p.ligado) delete esc_.inicio[p.id]; else esc_.inicio[p.id] = inp.checked; });
+}
+
+// ---------- programas ----------
+async function carregarProgs() {
+  if (progsInfo) return;
+  progsInfo = await enh.programasInfo();
+  if (!progsInfo.winget) {
+    $('#avisoWinget').innerHTML = `<div class="aviso"><span class="ic" style="font-size:20px">&#xE7BA;</span><div>O <b>winget</b> não foi encontrado neste PC. Atualize o "Instalador de Aplicativo" na Microsoft Store para instalar programas por aqui.</div></div>`;
+  }
+  PROGRAMAS.forEach(p => { if (p.padrao && !progsInfo.instalados.includes(p.id)) esc_.progs.add(p.id); });
+  pintarProgs();
+}
+function pintarProgs() {
+  const grupos = [...new Set(PROGRAMAS.map(p => p.grupo))];
+  $('#listaProgs').innerHTML = grupos.map(g => `<h2>${esc(g)}</h2><div class="progs">` + PROGRAMAS.filter(p => p.grupo === g).map(p => {
+    const inst = progsInfo.instalados.includes(p.id);
+    return `<div class="prog ${inst ? 'instalado' : esc_.progs.has(p.id) ? 'sel' : ''}" data-p="${p.id}" role="checkbox" tabindex="0" aria-checked="${esc_.progs.has(p.id)}" aria-label="${esc(p.nome)}"><div class="tile ic" style="background:linear-gradient(150deg, ${p.cor}, ${p.cor}99)">${p.ic}</div>
+      <div class="txt"><b>${esc(p.nome)}</b>${inst ? '<span class="etiq ok">instalado</span>' : ''}<small>${esc(p.desc)}</small></div><span class="marca-sel ic">${esc_.progs.has(p.id) ? '&#xE73E;' : ''}</span></div>`;
+  }).join('') + '</div>').join('');
+  $$('#listaProgs .prog').forEach(d => d.onclick = () => {
+    if (!progsInfo.winget) return;
+    esc_.progs.has(d.dataset.p) ? esc_.progs.delete(d.dataset.p) : esc_.progs.add(d.dataset.p); pintarProgs();
+  });
+}
+
+// ---------- resumo ----------
+function pintarResumo() {
+  const t = TEMAS.find(x => x.id === esc_.tema);
+  const recs = RECURSOS.filter(mostrarRecurso);
+  const lig = recs.filter(r => esc_.recursos[r.id] !== false), des = recs.filter(r => esc_.recursos[r.id] === false);
+  const ot = (otimLista || []).filter(o => esc_.otim.has(o.id));
+  const pg = PROGRAMAS.filter(p => esc_.progs.has(p.id));
+  const ini = Object.entries(esc_.inicio);
+  const bloco = (titulo, itens) => `<div><b>${titulo}</b>${itens.length ? `<ul>${itens.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<ul><li>Nada</li></ul>'}</div>`;
+  $('#resumo').innerHTML = (passos.includes('tema') ? bloco('Tema', esc_.usarTema ? [t.nome + (esc_.usarFundo ? ' (com o plano de fundo)' : ' (sem trocar o fundo)')] : ['Manter o visual atual']) : '')
+    + (passos.includes('recursos') ? bloco('Recursos ligados', lig.map(r => r.nome)) + (des.length ? bloco('Recursos desligados', des.map(r => r.nome)) : '') : '')
+    + (passos.includes('otim') ? bloco('Otimizações', ot.map(o => o.nome)) + (ini.length ? bloco('Abrir com o Windows', ini.map(([id, v]) => (inicioLista.find(p => p.id === id)?.nome || id) + (v ? ': ligar' : ': desligar'))) : '') : '')
+    + (passos.includes('programas') ? bloco('Programas para instalar', pg.map(p => p.nome)) : '');
+}
+
+// ---------- aplicar ----------
+const ICON_ST = { espera: '&#xE916;', fazendo: '', ok: '&#xE73E;', erro: '&#xE783;', pulado: '&#xE738;' };
+function etapa(id, texto, st, detalhe) {
+  let el = $(`#etapas [data-e="${CSS.escape(id)}"]`);
+  if (!el) { el = document.createElement('div'); el.className = 'et'; el.dataset.e = id; $('#etapas').appendChild(el); }
+  el.className = 'et ' + st;
+  el.innerHTML = `<span class="st ic">${st === 'fazendo' ? '<div class="giro"></div>' : ICON_ST[st] || ''}</span><div class="txt">${esc(texto)}${detalhe ? `<small>${esc(detalhe)}</small>` : ''}</div>`;
+}
+async function aplicar() {
+  ir(passos.indexOf('aplicando'));
+  const pedido = {
+    modo: info.modo, tema: passos.includes('tema') && esc_.usarTema ? esc_.tema : null, usarFundo: esc_.usarFundo,
+    recursos: Object.fromEntries(RECURSOS.filter(mostrarRecurso).map(r => [r.id, esc_.recursos[r.id] !== false])),
+    otim: passos.includes('otim') ? [...esc_.otim] : null, inicio: esc_.inicio,
+    progs: passos.includes('programas') ? [...esc_.progs] : null, passos,
+  };
+  enh.aoProgresso(p => {
+    if (p.total) $('#progTotal').style.width = Math.round(p.feito / p.total * 100) + '%';
+    if (p.id) etapa(p.id, p.texto, p.st, p.detalhe);
+  });
+  const r = await enh.assistenteAplicar(pedido);
+  $('#progTotal').style.width = '100%';
+  $('#prontoTxt').textContent = r.reiniciar ? 'Algumas otimizações só valem depois de reiniciar o PC. Faça isso quando puder.' : 'Tudo foi aplicado. Aproveite o seu novo Windows!';
+  $('#prontoLista').innerHTML = $('#etapas').innerHTML;
+  setTimeout(() => {
+    $$('.secao').forEach(s => s.classList.toggle('ativa', s.id === 's-pronto'));
+    $$('.passo').forEach(el => { el.classList.remove('atual'); el.classList.add('feito'); });
+    $('#btVoltar').style.visibility = 'hidden'; $('#btAvancar').style.display = ''; $('#btAvancar').textContent = 'Concluir';
+    $('#btPular').style.display = ''; $('#btPular').textContent = 'Abrir o painel'; $('#rodapeTxt').textContent = '';
+    passos.push('fim'); atual = passos.length - 1;
+  }, 900);
+}
+
+// ---------- apoio (opcional, aparece uma vez) ----------
+let apoioTimer = null, apoioDados = null;
+async function mostrarApoio() {
+  apoioVisto = true;
+  enh.apoioVisto();
+  $('#apoio').classList.add('mostra');
+  enh.anuncioUrl().then(u => { if ($('#apoio').classList.contains('mostra')) $('#apoioAnuncio').innerHTML = `<iframe src="${u}" scrolling="no" referrerpolicy="no-referrer-when-downgrade" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>`; });
+  try {
+    apoioDados = await enh.apoioPix();
+    if (!apoioDados || !apoioDados.ok) throw new Error(apoioDados?.erro || 'sem pix');
+    if (apoioDados.pago) return agradecer();
+    $('#apoioQr').innerHTML = apoioDados.qr ? `<img src="data:image/png;base64,${apoioDados.qr}" alt="QR Code Pix">` : '<small style="color:#333;padding:10px;text-align:center">Pix de teste</small>';
+    $('#apoioEstado').textContent = 'Esperando o pagamento… quando o Pix cair, esta janela fecha sozinha.';
+    $('#apoioCopiar').disabled = false;
+    apoioTimer = setInterval(async () => { const s = await enh.apoioStatus(apoioDados.id); if (s && s.pago) agradecer(); }, 4000);
+  } catch { $('#apoioQr').innerHTML = '<small style="color:#333;padding:10px;text-align:center">Sem internet agora</small>'; $('#apoioEstado').textContent = 'Não deu para gerar o Pix agora. Sem problema: pode continuar.'; }
+}
+function agradecer() {
+  clearInterval(apoioTimer); enh.apoioPago();
+  $('#apoioCaixa').innerHTML = '<div class="obrigado"><div class="ic" style="font-size:44px;color:#f472b6">&#xEB52;</div><h3>Muito obrigado pelo apoio!</h3><p>Você ajuda o Enhancer WinOS a continuar grátis para todo mundo.</p></div>';
+  setTimeout(fecharApoio, 2600);
+}
+// clique dentro do anúncio: a janela perde o foco para o quadro; só então o que o anúncio abrir é liberado
+window.addEventListener('blur', () => setTimeout(() => { if (document.activeElement && document.activeElement.tagName === 'IFRAME') { enh.anuncioClique(); document.activeElement.blur(); } }, 0));
+function fecharApoio() { clearInterval(apoioTimer); $('#apoio').classList.remove('mostra'); $('#apoioAnuncio').innerHTML = ''; }
+$('#apoioX').onclick = fecharApoio; $('#apoioAgoraNao').onclick = fecharApoio;
+$('#apoioCopiar').onclick = () => { if (apoioDados?.copia_cola) { navigator.clipboard.writeText(apoioDados.copia_cola); $('#apoioCopiar').textContent = 'Copiado!'; setTimeout(() => $('#apoioCopiar').textContent = 'Copiar código Pix', 1500); } };
+
+// ---------- navegação ----------
+$('#btAvancar').onclick = () => {
+  const p = passos[atual];
+  if (p === 'fim') return enh.assistenteFechar('concluir');
+  if (p === 'resumo') return aplicar();
+  if (p === 'otim' && !apoioVisto && info.mostrarApoio) mostrarApoio();
+  ir(atual + 1);
+};
+$('#btVoltar').onclick = () => ir(atual - 1);
+$('#btPular').onclick = () => enh.assistenteFechar(passos[atual] === 'fim' ? 'painel' : 'pular');
+
+(async () => {
+  info = await enh.assistenteInfo();
+  fundos = await enh.fundos();
+  $('#versao').textContent = 'versão ' + info.versao;
+  // recursos ainda não decididos (novos desta versão) vêm com a sugestão marcada; os outros ficam como estão
+  RECURSOS.forEach(r => esc_.recursos[r.id] = (info.modo === 'novidades' && !info.decididos.includes('recurso:' + r.id)) ? r.padrao : (info.recursosAtuais?.[r.id] ?? r.padrao));
+  if (info.temaAtual) esc_.tema = info.temaAtual;
+  if (info.modo === 'novidades') {
+    $('#tituloJanela').textContent = 'Enhancer WinOS — Novidades';
+    $('#boasTitulo').textContent = `Novidades da versão ${info.versao}`;
+    $('#boasLead').textContent = 'Seu Enhancer foi atualizado e tudo o que você já tinha continua igual. Veja o que chegou de novo: só aplicamos o que você escolher.';
+    $('#btPular').textContent = 'Agora não';
+  }
+  montarPassos();
+  pintarRecursos();
+  desenharMock($('#mockBoas'), TEMAS.find(x => x.id === esc_.tema) || TEMAS[0]);
+  ir(0);
+})();
+</script>
+</body>
+</html>

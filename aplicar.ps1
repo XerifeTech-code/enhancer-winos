@@ -8,7 +8,9 @@ param(
   [switch]$EsconderVisao,   # esconde o botão Visão de Tarefas
   [switch]$SemIniciar,      # não inicia junto com o Windows
   [switch]$SemMenu,         # mantém o Menu Iniciar do Windows
-  [switch]$SemCentral       # mantém a central de controle do Windows
+  [switch]$SemCentral,      # mantém a central de controle do Windows
+  [switch]$Bloqueio,        # usa o mesmo fundo na tela de bloqueio
+  [switch]$SemApp           # não reinicia as janelas do app (o assistente cuida disso)
 )
 $ErrorActionPreference = 'Continue'
 $raiz = $PSScriptRoot
@@ -32,7 +34,7 @@ Add-Type -Name W -Namespace EnhA -MemberDefinition '[DllImport("user32.dll", Cha
 # 2) Plano de fundo
 if (-not $SemFundo) {
   $png = @('.jpg', '.png') | ForEach-Object { Join-Path $raiz "fundos\$Fundo$_" } | Where-Object { Test-Path $_ } | Select-Object -First 1
-  if (Test-Path $png) { [EnhA.W]::SystemParametersInfo(20, 0, $png, 3) | Out-Null }
+  if ($png -and (Test-Path $png)) { if ($Bloqueio) { & (Join-Path $app 'fundo.ps1') -Arquivo $png -Bloqueio } else { [EnhA.W]::SystemParametersInfo(20, 0, $png, 3) | Out-Null } }
 }
 
 # 3) Modo escuro + transparência (o vidro do Windows precisa da transparência ligada)
@@ -69,10 +71,10 @@ $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 Remove-ItemProperty $run -Name 'EnhancerWinOS','EnhancerWinOS-Widgets' -ErrorAction SilentlyContinue
 if (-not $SemIniciar) {
   if (-not $SemBarra) { Set-ItemProperty $run 'EnhancerWinOS' ('"' + (Join-Path $bin 'enhancer-barra.exe') + '" --vigiar') }
-  if (-not $SemWidgets -or -not $SemMenu -or -not $SemCentral) { Set-ItemProperty $run 'EnhancerWinOS-Widgets' ('"' + $electron + '" "' + $app + '"') }
+  if ($SemApp -or -not $SemWidgets -or -not $SemMenu -or -not $SemCentral) { Set-ItemProperty $run 'EnhancerWinOS-Widgets' ('"' + $electron + '" "' + $app + '"') }
 }
 
 # 7) Widgets
-Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$raiz*" } | Stop-Process -Force
-if (-not $SemWidgets -or -not $SemMenu -or -not $SemCentral) { Start-Process -FilePath $electron -ArgumentList "`"$app`"" -WindowStyle Hidden }
+if (-not $SemApp) { Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$raiz*" } | Stop-Process -Force }
+if (-not $SemApp -and (-not $SemWidgets -or -not $SemMenu -or -not $SemCentral)) { Start-Process -FilePath $electron -ArgumentList "`"$app`"" -WindowStyle Hidden }
 Write-Output "OK - Enhancer WinOS aplicado"

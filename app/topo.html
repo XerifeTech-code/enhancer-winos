@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Enhancer WinOS - Topo</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: linear-gradient(rgba(18,18,26,.82), rgba(14,14,20,.74)); border-bottom: 1px solid rgba(255,255,255,.06); box-sizing: border-box; color: #fff; font: 13px "Segoe UI Variable Text", "Segoe UI", sans-serif; user-select: none; overflow: hidden; cursor: default; }
+  .ic { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-style: normal; font-size: 13px; }
+  .linha { display: flex; align-items: center; height: 100%; padding: 0 10px; gap: 2px; }
+  .b { height: 22px; padding: 0 9px; border-radius: 5px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .b:hover { background: rgba(255,255,255,.14); }
+  .logo { width: 15px; height: 15px; border-radius: 4px; background: linear-gradient(135deg, #ff7a59, #a855f7 55%, #22d3ee); }
+  #app { font-weight: 600; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+  .menus .b { color: rgba(255,255,255,.88); }
+  .dir { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+  #bat small { font-size: 12px; }
+  #hora { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="linha">
+  <div class="b" id="logo" title="Menu Iniciar"><span class="logo"></span></div>
+  <div class="b" id="app">Área de trabalho</div>
+  <div class="menus" style="display:flex">
+    <div class="b" data-a="arquivo" title="Abre o menu do app (F10)">Arquivo</div><div class="b" data-a="janela" title="Todas as janelas">Janela</div><div class="b" data-a="ajuda" title="Ajuda do app (F1)">Ajuda</div>
+  </div>
+  <div class="dir">
+    <div class="b" id="bat" style="display:none"><span class="ic" id="batIc">&#xE83F;</span><small id="batTxt"></small></div>
+    <div class="b ic" id="spot" title="Spotlight (Alt + Espaço)">&#xE721;</div>
+    <div class="b ic" id="central" title="Central de controle">&#xE9E9;</div>
+    <div class="b" id="hora" title="Notificações e calendário"></div>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+$('#logo').onclick = () => enh.topoAcao('menu');
+$('#spot').onclick = () => enh.topoAcao('spotlight');
+$('#central').onclick = () => enh.topoAcao('central');
+$('#hora').onclick = () => enh.topoAcao('notif');
+$('#app').onclick = () => enh.topoAcao('painel');
+// os "menus" do Mac viram atalhos de teclado comuns do Windows para o app aberto
+document.querySelectorAll('.menus .b').forEach(b => b.onclick = () => enh.centralCmd({ c: 'teclas', v: { arquivo: [0x79], janela: [0x5B, 0x09], ajuda: [0x70] }[b.dataset.a] || [] }));
+enh.aoApp(n => { $('#app').textContent = n; });
+function relogio() {
+  const d = new Date();
+  const dia = d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
+  $('#hora').textContent = dia.charAt(0).toUpperCase() + dia.slice(1) + '  ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+relogio(); setInterval(relogio, 5000);
+navigator.getBattery?.().then(b => {
+  const pinta = () => {
+    const tem = !(b.charging && b.level === 1 && b.dischargingTime === Infinity && b.chargingTime === 0);
+    $('#bat').style.display = tem ? '' : 'none';
+    $('#batTxt').textContent = Math.round(b.level * 100) + '%';
+    $('#batIc').innerHTML = b.charging ? '&#xE83E;' : '&#xE83F;';
+  };
+  pinta(); b.onlevelchange = pinta; b.onchargingchange = pinta;
+});
+</script>
+</body>
+</html>

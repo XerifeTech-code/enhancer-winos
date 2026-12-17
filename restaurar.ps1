@@ -1,10 +1,19 @@
 ﻿# Enhancer WinOS - desfaz tudo: fecha o Dock, volta a barra do Windows e o fundo/tema anteriores
 $raiz = $PSScriptRoot
 $app = Join-Path $raiz 'app'
+# pede para o app fechar sozinho primeiro (ele devolve o espaço da barra do topo) e depois fecha o que sobrar
+$el = Join-Path $app 'node_modules\electron\dist\electron.exe'
+if ((Test-Path $el) -and (Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$raiz*" -and $_.Id -ne $PID })) { Start-Process $el -ArgumentList "`"$app`" --sair" -WindowStyle Hidden; Start-Sleep 2 }
 Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$raiz*" } | Stop-Process -Force
 Get-Process enhancer-barra -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 800   # deixa o Windows soltar os arquivos antes da desinstalação apagar a pasta
 Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'EnhancerWinOS','EnhancerWinOS-Widgets' -ErrorAction SilentlyContinue
+# otimizações: cada uma volta ao valor que tinha antes (as de administrador pedem permissão uma vez)
+if (Test-Path (Join-Path $raiz 'backup\otimizacoes.json')) { & (Join-Path $raiz 'otimizar.ps1') -Desfazer todos | Out-Null }
+# tela de bloqueio: volta a imagem do Windows em destaque, se era o que estava antes
+$cdm = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+$bl = Join-Path $raiz 'backup\bloqueio.json'
+if (Test-Path $bl) { try { $o = Get-Content $bl -Raw | ConvertFrom-Json; if ($o.rotativo -ne $null) { Set-ItemProperty $cdm RotatingLockScreenEnabled ([int]$o.rotativo) -Type DWord } } catch {} }
 
 Add-Type @'
 using System; using System.Runtime.InteropServices;

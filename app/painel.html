@@ -31,7 +31,7 @@
   .item .txt { flex: 1; }
   .item .txt small { display: block; color: var(--sub); font-size: 12px; margin-top: 2px; }
   .chave { position: relative; width: 40px; height: 20px; flex-shrink: 0; }
-  .chave input { display: none; }
+  .chave input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 1; }
   .chave i { position: absolute; inset: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.6); transition: .15s; }
   .chave i::after { content: ""; position: absolute; width: 12px; height: 12px; left: 3px; top: 3px; border-radius: 50%; background: rgba(255,255,255,.8); transition: .18s cubic-bezier(.3,1.6,.6,1); }
   .chave input:checked + i { background: var(--acento); border-color: var(--acento); }
@@ -91,11 +91,15 @@
 <div class="barra-titulo"><span class="logo"></span>Enhancer WinOS</div>
 <div class="corpo">
   <nav>
-    <div class="perfil"><span class="logo"></span><div><b>Enhancer WinOS</b><span>Xerife Tech · versão 0.5</span></div></div>
+    <div class="perfil"><span class="logo"></span><div><b>Enhancer WinOS</b><span id="versaoTxt">Xerife Tech</span></div></div>
     <button data-p="barra" class="ativo"><span class="ic">&#xE90E;</span>Barra de tarefas</button>
     <button data-p="animacoes"><span class="ic">&#xE945;</span>Animações</button>
     <button data-p="aparencia"><span class="ic">&#xE790;</span>Aparência</button>
     <button data-p="widgets"><span class="ic">&#xE9CA;</span>Widgets</button>
+    <button data-p="macos"><span class="ic">&#xE8A1;</span>Recursos do Mac</button>
+    <button data-p="otim"><span class="ic">&#xEC4A;</span>Otimização</button>
+    <button data-p="programas"><span class="ic">&#xE896;</span>Programas</button>
+    <button data-p="atualizacoes"><span class="ic">&#xE895;</span>Atualizações<span id="selloNovo" style="display:none;margin-left:auto;background:#f472b6;color:#000;font-size:10.5px;border-radius:9px;padding:1px 7px">nova</span></button>
     <button data-p="seguranca"><span class="ic">&#xE83D;</span>Segurança e restauração</button>
   </nav>
   <main>
@@ -132,7 +136,7 @@
 
     <section class="pagina" id="aparencia">
       <h1>Aparência</h1>
-      <h2>Pacotes de tema <small style="font-weight:400;color:var(--sub)">— troca fundo, cor da barra, widgets e menu de uma vez</small></h2>
+      <h2>Temas <small style="font-weight:400;color:var(--sub)">— troca fundo, vidro do Dock, widgets, menu e central de uma vez</small></h2>
       <div class="pacotes" id="pacotes"></div>
       <h2>Fundo da barra</h2>
       <div class="item"><span class="ic">&#xE771;</span><div class="txt">Material do vidro<small>"Windows" usa o mesmo material da barra original (Mica/Acrílico do sistema)</small></div>
@@ -167,6 +171,44 @@
         <input type="text" id="wContTit" placeholder="Ex.: Férias" style="min-width:140px"><input type="date" id="wContData"></div>
     </section>
 
+    <section class="pagina" id="macos">
+      <h1>Recursos do Mac</h1>
+      <div class="item"><span class="ic">&#xE8A1;</span><div class="txt">Barra de menu no topo<small>Faixa fina no alto com o app aberto, Spotlight, central e relógio. Some sozinha em jogos e vídeos em tela cheia</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-r="topo"><i></i></label></div>
+      <div class="item"><span class="ic">&#xE721;</span><div class="txt">Spotlight (Alt + Espaço)<small>Busca no meio da tela: apps, arquivos, configurações, contas e conversões ("10 km em milhas", "50 usd")</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-r="spotlight"><i></i></label></div>
+      <div class="item"><span class="ic">&#xE896;</span><div class="txt">Downloads e Lixeira no Dock<small>Dois botões no fim do Dock: Downloads abre em leque com os arquivos mais novos</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-r="pilhas"><i></i></label></div>
+      <div class="item"><span class="ic">&#xE72E;</span><div class="txt">Tela de bloqueio com o tema<small>Ao trocar o plano de fundo pelo Enhancer, a tela de bloqueio muda junto</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-r="bloqueio"><i></i></label></div>
+      <div class="item"><span class="ic">&#xE740;</span><div class="txt">Cantos ativos<small>Encoste o mouse num canto da tela e segure um instante</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-r="cantos"><i></i></label></div>
+      <div id="cantosOpc" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:4px 0 0"></div>
+      <h2>Assistente</h2>
+      <div class="item"><span class="ic">&#xE945;</span><div class="txt">Abrir o assistente de novo<small>Escolha tema, recursos, otimizações e programas passo a passo</small></div><button class="botao" id="btAssistente">Abrir</button></div>
+      <h2>Limites do Windows <small style="font-weight:400;color:var(--sub)">— o que o Enhancer não consegue mudar</small></h2>
+      <div class="item"><span class="ic">&#xE946;</span><div class="txt">Dock na lateral da tela<small>No Windows 11 a barra original só fica embaixo; a Microsoft tirou a opção de movê-la.</small></div></div>
+      <div class="item"><span class="ic">&#xE7F4;</span><div class="txt">Segundo monitor<small>O efeito Dock vale na barra do monitor principal. Nos outros monitores a barra continua a do Windows.</small></div></div>
+      <div class="item"><span class="ic">&#xEA8F;</span><div class="txt">Números nos ícones (mensagens novas)<small>Já aparecem sozinhos: o Windows mostra o selo nos apps que avisam, como WhatsApp e Outlook.</small></div></div>
+    </section>
+
+    <section class="pagina" id="otim">
+      <h1>Otimização</h1>
+      <div class="aviso ok"><span style="font-size:18px">✓</span><div>Cada otimização guarda como estava antes: desligando a chave, volta ao original. As marcadas com <b>pede permissão</b> mostram a confirmação do Windows.</div></div>
+      <div id="otimLista"><div class="item"><div class="txt"><small>Verificando o que já está otimizado…</small></div></div></div>
+      <h2>Programas que abrem com o Windows</h2>
+      <div id="inicioLista"><div class="item"><div class="txt"><small>Carregando…</small></div></div></div>
+    </section>
+
+    <section class="pagina" id="programas">
+      <h1>Programas</h1>
+      <div class="aviso ok"><span style="font-size:18px">✓</span><div>Instalados pelo <b>winget</b>, o gerenciador de programas do próprio Windows: vêm da fonte oficial, sem propaganda junto.</div></div>
+      <div id="progLista"><div class="item"><div class="txt"><small>Vendo o que já está instalado…</small></div></div></div>
+    </section>
+
+    <section class="pagina" id="atualizacoes">
+      <h1>Atualizações</h1>
+      <div class="item"><span class="ic">&#xE895;</span><div class="txt"><span id="atuTxt">Versão instalada: —</span><small id="atuSub">Suas configurações, temas e otimizações continuam iguais depois de atualizar. O que for novo só é aplicado se você confirmar.</small>
+        <div id="atuBarra" style="display:none;height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:10px;overflow:hidden"><i style="display:block;height:100%;width:0;background:var(--acento);transition:width .3s"></i></div></div>
+        <button class="botao" id="btVerificar">Procurar agora</button><button class="botao primario" id="btAtualizar" style="display:none">Atualizar agora</button></div>
+      <div id="atuNotas"></div>
+    </section>
+
     <section class="pagina" id="seguranca">
       <h1>Segurança e restauração</h1>
       <div id="avisoEstado2"></div>
@@ -176,6 +218,7 @@
   </main>
 </div>
 <div class="salvo" id="salvo">Aplicado</div>
+<script src="catalogo.js"></script>
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 let barra = {};
@@ -218,6 +261,8 @@ const TIPOS = {
   tocando: ['&#xE8D6;', 'Tocando agora', 'Música com capa e botões de tocar/pular'],
   tarefas: ['&#xE73A;', 'Tarefas', 'Lista de afazeres; clique para marcar'],
   internet: ['&#xE701;', 'Internet', 'Se a conexão está boa (tempo de resposta)'],
+  fones: ['&#xE7F6;', 'Bateria dos aparelhos', 'Fones, controles e mouses Bluetooth'],
+  disco: ['&#xEDA2;', 'Armazenamento', 'Espaço livre em cada disco'],
 };
 const MOEDAS = { USD: 'Dólar', EUR: 'Euro', GBP: 'Libra', ARS: 'Peso argentino', JPY: 'Iene', CAD: 'Dólar canadense', CHF: 'Franco suíço', CNY: 'Yuan', BTC: 'Bitcoin', ETH: 'Ethereum' };
 const FUSOS = [['Nova York', 'America/New_York'], ['Los Angeles', 'America/Los_Angeles'], ['Londres', 'Europe/London'], ['Lisboa', 'Europe/Lisbon'], ['Paris', 'Europe/Paris'],
@@ -270,7 +315,7 @@ function widgetsPainel(cfg) {
 (async () => {
   const cor = await enh.cor(); if (cor && cor.length === 7) document.documentElement.style.setProperty('--acento', cor);
   barra = Object.assign({ lupa: true, lupa_max: 1.4, lupa_raio: 120, afastar: true, subir: 2, pulo: true, animar_icones: true, vidro: 'windows',
-    ponto_discreto: true, esconder_pesquisa: true, esconder_visao_tarefas: false, esconder_widgets: true, auto_esconder: false, menu_iniciar: true, central: true, icone_tamanho: 1, cor_vidro: '#6d28d9', transparencia: 0.6 }, await enh.lerBarra());
+    ponto_discreto: true, esconder_pesquisa: true, esconder_visao_tarefas: false, esconder_widgets: true, auto_esconder: false, menu_iniciar: true, central: true, icone_tamanho: 1, cor_vidro: '#6d28d9', transparencia: 0.6, pilhas: false }, await enh.lerBarra());
   document.querySelectorAll('[data-c]').forEach(i => {
     const k = i.dataset.c;
     if (i.type === 'checkbox') { i.checked = !!barra[k]; rotulo(i); i.onchange = () => { barra[k] = i.checked; rotulo(i); salvarBarra(); }; }
@@ -283,25 +328,19 @@ function widgetsPainel(cfg) {
     document.querySelectorAll('#cores span').forEach(s => s.onclick = () => { barra.cor_vidro = s.dataset.c2; barra.vidro = 'cor'; document.querySelector('[data-c=vidro]').value = 'cor'; pintarCores(); salvarBarra(); }); };
   pintarCores();
   const fundos = await enh.fundos();
-  const PACOTES = [
-    { nome: 'Neon Gamer', sub: 'Preto com neon, barra escura', chaves: ['guerreiro', 'gamer', 'neon'], vidro: 'cor', cor: '#111111', estilo: 'escuro', menu: 'escuro' },
-    { nome: 'Synthwave', sub: 'Cidade neon, widgets coloridos', chaves: ['synthwave', 'cyberpunk'], vidro: 'cor', cor: '#a21caf', estilo: 'colorido', menu: 'escuro' },
-    { nome: 'Astronauta', sub: 'Visor rosa e ciano, vidro escuro', chaves: ['astronauta-visor', 'astronauta'], vidro: 'cor', cor: '#1e1b4b', estilo: 'vidro', menu: 'escuro' },
-    { nome: 'Galaxy Roxo', sub: 'Vidro roxo e widgets de vidro', chaves: ['roxo', 'vidro', 'fita', 'cromo', 'ametista'], vidro: 'cor', cor: '#6d28d9', estilo: 'vidro', menu: 'desfocado' },
-    { nome: 'Pôr do sol', sub: 'Laranja quente, widgets coloridos', chaves: ['por-do-sol', 'sol', 'lava', 'citrico', 'coral'], vidro: 'cor', cor: '#ea580c', estilo: 'colorido', menu: 'desfocado' },
-    { nome: 'Mecha Verde', sub: 'Robô com neon verde, estilo gamer', chaves: ['robo-mecha-verde', 'ninja-katana-verde'], vidro: 'cor', cor: '#16a34a', estilo: 'vidro', menu: 'desfocado' },
-    { nome: 'Windows clássico', sub: 'Material original da barra', chaves: [], vidro: 'windows', cor: barra.cor_vidro, estilo: 'escuro', menu: 'desfocado' },
-  ];
-  const fundoDo = p => p.chaves.map(k => fundos.find(f => f.nome.includes(k))).find(Boolean);
-  $('#pacotes').innerHTML = PACOTES.map((p, i) => { const f = fundoDo(p); return `<div data-i="${i}"><div class="img" style="${f ? `background-image:url('${f.arquivo}')` : 'background:linear-gradient(135deg,#1f2937,#111827)'}"><i style="background:${p.vidro === 'cor' ? p.cor : 'rgba(255,255,255,.25)'}"></i></div><b>${p.nome}</b><small>${p.sub}</small></div>`; }).join('');
-  document.querySelectorAll('#pacotes [data-i]').forEach(d => d.onclick = async () => {
-    const p = PACOTES[+d.dataset.i], f = fundoDo(p);
-    barra.vidro = p.vidro; barra.cor_vidro = p.cor; document.querySelector('[data-c=vidro]').value = p.vidro; pintarCores(); salvarBarra();
-    await enh.salvarApp({ widgets_estilo: p.estilo, menu_fundo: p.menu, menu_aparencia: null });
-    if (f) await enh.aplicarFundo(f.nome);
-    salvo();
-  });
-  $('#fundos').innerHTML = fundos.map(f => `<div data-n="${f.nome}" style="background-image:url('${f.arquivo}')"><span>${f.nome.replace(/-/g, ' ')}</span></div>`).join('');
+  const { TEMAS, PROGRAMAS } = window.ENH_CATALOGO;
+  const arqFundo = n => (fundos.find(f => f.nome === n) || {}).arquivo;
+  const pintarTemas = temaAtual => {
+    $('#pacotes').innerHTML = TEMAS.map(p => { const f = arqFundo(p.fundo); return `<div data-t="${p.id}" style="${p.id === temaAtual ? 'outline-color:var(--acento)' : ''}"><div class="img" style="${f ? `background-image:url('${f}')` : 'background:linear-gradient(135deg,#1f2937,#111827)'}"><i style="background:${p.barra.vidro === 'cor' ? p.barra.cor_vidro : 'rgba(255,255,255,.25)'}"></i></div><b>${p.nome}</b><small>${p.sub}</small></div>`; }).join('')
+      + `<div data-t="classico"><div class="img" style="background:linear-gradient(135deg,#1f2937,#111827)"><i style="background:rgba(255,255,255,.25)"></i></div><b>Windows clássico</b><small>Material original da barra</small></div>`;
+    document.querySelectorAll('#pacotes [data-t]').forEach(d => d.onclick = async () => {
+      if (d.dataset.t === 'classico') { barra.vidro = 'windows'; document.querySelector('[data-c=vidro]').value = 'windows'; salvarBarra(); await enh.salvarApp({ tema: null }); pintarTemas(null); return salvo(); }
+      await enh.aplicarTema(d.dataset.t, true);
+      barra = { ...barra, ...(await enh.lerBarra()) }; document.querySelector('[data-c=vidro]').value = barra.vidro; document.querySelector('[data-c=transparencia]').value = barra.transparencia; pintarCores();
+      pintarTemas(d.dataset.t); salvo();
+    });
+  };
+  pintarTemas((await enh.config()).tema);  $('#fundos').innerHTML = fundos.map(f => `<div data-n="${f.nome}" style="background-image:url('${f.arquivo}')"><span>${f.nome.replace(/-/g, ' ')}</span></div>`).join('');
   document.querySelectorAll('#fundos div').forEach(d => d.onclick = async () => {
     document.querySelectorAll('#fundos div').forEach(x => x.classList.toggle('sel', x === d));
     await enh.aplicarFundo(d.dataset.n); salvo();
@@ -328,7 +367,92 @@ function widgetsPainel(cfg) {
   $('#btRestaurar').onclick = async () => { if (confirm('Voltar a barra, o tema e o fundo do Windows ao original?')) await enh.restaurar(); };
   estado();
   enh.aoIr(p => document.querySelector('nav button[data-p="' + p + '"]')?.click());
+  paginasNovas(cfg, PROGRAMAS);
 })();
+
+// ---------- Recursos do Mac, Otimização, Programas e Atualizações ----------
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function paginasNovas(cfg, PROGRAMAS) {
+  const recs = cfg.recursos || {};
+  document.querySelectorAll('[data-r]').forEach(i => {
+    const k = i.dataset.r;
+    i.checked = k === 'pilhas' ? !!barra.pilhas : !!recs[k]; rotulo(i);
+    i.onchange = async () => { rotulo(i); if (k === 'pilhas') barra.pilhas = i.checked; await enh.salvarRecursos({ [k]: i.checked }); if (k === 'cantos') cantos(); salvo(); };
+  });
+  const ACOES = [['tarefas', 'Todas as janelas'], ['area', 'Mostrar a área de trabalho'], ['notif', 'Notificações'], ['central', 'Central de controle'], ['menu', 'Menu Iniciar'], ['nada', 'Nada']];
+  const conf = { sup_esq: 'tarefas', inf_esq: 'area', sup_dir: 'notif', ...(cfg.cantos_acoes || {}) };
+  const cantos = () => {
+    const lig = document.querySelector('[data-r=cantos]').checked;
+    $('#cantosOpc').innerHTML = lig ? [['sup_esq', 'Canto de cima, à esquerda'], ['sup_dir', 'Canto de cima, à direita'], ['inf_esq', 'Canto de baixo, à esquerda']].map(([k, n]) =>
+      `<div class="item" style="min-height:0;flex-direction:column;align-items:stretch;gap:6px"><small style="color:var(--sub)">${n}</small><select data-canto="${k}">${ACOES.map(([v, r]) => `<option value="${v}" ${conf[k] === v ? 'selected' : ''}>${r}</option>`).join('')}</select></div>`).join('') : '';
+    document.querySelectorAll('[data-canto]').forEach(s => s.onchange = async () => { conf[s.dataset.canto] = s.value; await enh.salvarRecursos({ cantos_acoes: conf }); salvo(); });
+  };
+  cantos();
+  $('#btAssistente').onclick = () => enh.abrirAssistente();
+
+  // otimização: carrega ao abrir a página (o Windows demora uns segundos para responder)
+  let otimCarregada = false;
+  const carregarOtim = async () => {
+    if (otimCarregada) return; otimCarregada = true;
+    const l = await enh.otimLista();
+    const grupos = [...new Set(l.map(o => o.grupo))];
+    $('#otimLista').innerHTML = grupos.map(g => `<h2>${escH(g)}</h2>` + l.filter(o => o.grupo === g).map(o => `<div class="item"><div class="txt">${escH(o.nome)}${o.admin ? ' <small style="display:inline;color:#fde68a">· pede permissão</small>' : ''}${o.reiniciar ? ' <small style="display:inline">· vale após reiniciar</small>' : ''}<small>${escH(o.desc)}</small></div>
+      ${o.acao ? `<button class="botao" data-acao="${o.id}">Fazer agora</button>` : `<span class="estado-chave">${o.aplicado ? 'Ativado' : 'Desativado'}</span><label class="chave"><input type="checkbox" data-o="${o.id}" ${o.aplicado ? 'checked' : ''}><i></i></label>`}</div>`).join('')).join('');
+    document.querySelectorAll('[data-o]').forEach(i => i.onchange = async () => {
+      i.disabled = true; rotulo(i);
+      const r = i.checked ? await enh.otimAplicar([i.dataset.o]) : await enh.otimDesfazer([i.dataset.o]);
+      if (!r || r.negado) { i.checked = !i.checked; rotulo(i); } else salvo();
+      i.disabled = false;
+    });
+    document.querySelectorAll('[data-acao]').forEach(b => b.onclick = async () => {
+      b.textContent = 'Fazendo…'; b.disabled = true;
+      const r = await enh.otimAplicar([b.dataset.acao]);
+      b.textContent = r && r.ok && !r.negado ? (r.liberado_mb ? 'Pronto: ' + (r.liberado_mb >= 1024 ? (r.liberado_mb / 1024).toFixed(1) + ' GB' : r.liberado_mb + ' MB') + ' liberados' : 'Pronto') : 'Não deu agora';
+      b.disabled = false;
+    });
+    const ini = await enh.inicioLista();
+    $('#inicioLista').innerHTML = ini.length ? ini.map((p, n) => `<div class="item"><span class="ic">&#xE7E8;</span><div class="txt">${escH(p.nome)}<small>${escH(p.local || '')}</small></div><span class="estado-chave"></span><label class="chave"><input type="checkbox" data-ini="${n}" ${p.ligado ? 'checked' : ''}><i></i></label></div>`).join('')
+      : '<div class="item"><div class="txt"><small>Nenhum programa abre sozinho.</small></div></div>';
+    document.querySelectorAll('[data-ini]').forEach(i => { rotulo(i); i.onchange = async () => { rotulo(i); const r = await enh.inicioMudar(ini[+i.dataset.ini].id, i.checked); if (!r || !r.ok) { i.checked = !i.checked; rotulo(i); } else salvo(); }; });
+  };
+
+  // programas
+  let progCarregado = false;
+  const carregarProgs = async () => {
+    if (progCarregado) return; progCarregado = true;
+    const info = await enh.programasInfo();
+    if (!info.winget) { $('#progLista').innerHTML = '<div class="aviso"><span style="font-size:20px">⚠</span><div>O <b>winget</b> não foi encontrado. Atualize o "Instalador de Aplicativo" na Microsoft Store.</div></div>'; return; }
+    const grupos = [...new Set(PROGRAMAS.map(p => p.grupo))];
+    $('#progLista').innerHTML = grupos.map(g => `<h2>${escH(g)}</h2>` + PROGRAMAS.filter(p => p.grupo === g).map(p => `<div class="item"><span class="ic" style="color:${p.cor}">${p.ic}</span><div class="txt">${escH(p.nome)}<small>${escH(p.desc)}</small></div>
+      ${info.instalados.includes(p.id) ? '<span class="estado-chave" style="width:auto">Instalado</span>' : `<button class="botao" data-prog="${p.id}">Instalar</button>`}</div>`).join('')).join('');
+    document.querySelectorAll('[data-prog]').forEach(b => b.onclick = async () => {
+      b.textContent = 'Instalando…'; b.disabled = true;
+      const r = await enh.programaInstalar(b.dataset.prog);
+      b.textContent = r && r.ok ? 'Instalado' : 'Tentar de novo'; b.disabled = !!(r && r.ok);
+    });
+  };
+
+  // atualizações
+  const mostrarAtu = i => {
+    $('#atuTxt').textContent = `Versão instalada: ${i.atual}` + (i.nova ? ` · nova versão ${i.nova.versao} disponível` : ' · você está na versão mais nova');
+    $('#btAtualizar').style.display = i.nova ? '' : 'none';
+    $('#selloNovo').style.display = i.nova ? '' : 'none';
+    $('#atuNotas').innerHTML = i.nova && i.nova.notas ? `<h2>O que mudou</h2><div class="item" style="display:block;white-space:pre-wrap;line-height:1.5;color:var(--sub)">${escH(i.nova.notas.replace(/^#+\s*/gm, '').replace(/\*\*/g, ''))}</div>` : '';
+  };
+  $('#versaoTxt').textContent = 'Xerife Tech';
+  $('#btVerificar').onclick = async () => { $('#btVerificar').textContent = 'Procurando…'; mostrarAtu(await enh.verificarAtualizacao()); $('#btVerificar').textContent = 'Procurar agora'; };
+  $('#btAtualizar').onclick = async () => {
+    $('#btAtualizar').disabled = true; $('#btAtualizar').textContent = 'Baixando…'; $('#atuBarra').style.display = '';
+    const r = await enh.instalarAtualizacao();
+    if (!r.ok) { $('#btAtualizar').disabled = false; $('#btAtualizar').textContent = 'Tentar de novo'; $('#atuSub').textContent = r.erro || 'Não deu para baixar agora.'; return; }
+    $('#btAtualizar').textContent = 'Instalando…'; $('#atuSub').textContent = 'O Enhancer fecha por alguns segundos e abre de novo já atualizado.';
+  };
+  enh.aoProgressoAtualizacao(p => { $('#atuBarra i').style.width = p + '%'; });
+  enh.aoAtualizacao(mostrarAtu);
+  enh.verificarAtualizacao().then(i => { mostrarAtu(i); $('#versaoTxt').textContent = 'Xerife Tech · versão ' + i.atual; });
+
+  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.p === 'otim') carregarOtim(); if (b.dataset.p === 'programas') carregarProgs(); }));
+}
 </script>
 </body>
 </html>
