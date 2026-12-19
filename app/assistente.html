@@ -241,9 +241,9 @@
 <div id="apoio">
   <div class="caixa" id="apoioCaixa">
     <div class="x ic" id="apoioX" title="Fechar">&#xE711;</div>
-    <h3>Gostando do Enhancer WinOS? 💜</h3>
+    <h3>Quer apoiar o projeto? 💜</h3>
     <p>O Enhancer WinOS é <b>gratuito e completo</b>: tudo liberado, sem versão paga. Se quiser ajudar o projeto a continuar, apoie com <b>R$ 1,99</b> no Pix. É totalmente opcional.</p>
-    <div class="pix">
+    <div class="pix" id="apoioPagar" style="display:none">
       <div class="qr" id="apoioQr"><div class="giro"></div></div>
       <div>
         <div class="valor">R$ 1,99<small>Abra o app do seu banco, escolha Pix e aponte a câmera para o QR Code.</small></div>
@@ -253,7 +253,7 @@
     </div>
     <div class="anuncio" id="apoioAnuncio"></div>
     <div class="rotulo-anuncio">Anúncio de patrocinador · os anúncios ajudam a manter o Enhancer grátis</div>
-    <div class="rod"><button class="botao" id="apoioAgoraNao">Agora não, continuar</button></div>
+    <div class="rod"><button class="botao" id="apoioAgoraNao">Fechar</button><button class="botao primario" id="apoioQuero">Quero apoiar</button></div>
   </div>
 </div>
 
@@ -460,6 +460,12 @@ async function mostrarApoio() {
   enh.apoioVisto();
   $('#apoio').classList.add('mostra');
   enh.anuncioUrl().then(u => { if ($('#apoio').classList.contains('mostra')) $('#apoioAnuncio').innerHTML = `<iframe src="${u}" scrolling="no" referrerpolicy="no-referrer-when-downgrade" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>`; });
+}
+// o pedido de Pix só é criado quando a pessoa clica em "Quero apoiar" (antes criava um a cada assistente aberto)
+async function gerarPix() {
+  $('#apoioQuero').style.display = 'none';
+  $('#apoioAgoraNao').textContent = 'Agora não, continuar';
+  $('#apoioPagar').style.display = '';
   try {
     apoioDados = await enh.apoioPix();
     if (!apoioDados || !apoioDados.ok) throw new Error(apoioDados?.erro || 'sem pix');
@@ -478,7 +484,7 @@ function agradecer() {
 // clique dentro do anúncio: a janela perde o foco para o quadro; só então o que o anúncio abrir é liberado
 window.addEventListener('blur', () => setTimeout(() => { if (document.activeElement && document.activeElement.tagName === 'IFRAME') { enh.anuncioClique(); document.activeElement.blur(); } }, 0));
 function fecharApoio() { clearInterval(apoioTimer); $('#apoio').classList.remove('mostra'); $('#apoioAnuncio').innerHTML = ''; }
-$('#apoioX').onclick = fecharApoio; $('#apoioAgoraNao').onclick = fecharApoio;
+$('#apoioX').onclick = fecharApoio; $('#apoioAgoraNao').onclick = fecharApoio; $('#apoioQuero').onclick = gerarPix;
 $('#apoioCopiar').onclick = () => { if (apoioDados?.copia_cola) { navigator.clipboard.writeText(apoioDados.copia_cola); $('#apoioCopiar').textContent = 'Copiado!'; setTimeout(() => $('#apoioCopiar').textContent = 'Copiar código Pix', 1500); } };
 
 // ---------- navegação ----------
